@@ -1,8 +1,9 @@
 """
-The rules of the Rubik's Cube. This file knows nothing about the screen, the
-mouse, or the timer.
+The rules of the Rubik's Cube: what a cube looks like and what each move does
+to it. This file knows nothing about the screen, the mouse, or the timer.
 
-A cube state is a tuple of 54 colors, one per sticker.
+A cube state is a tuple of 54 colors, one per sticker. A state never changes.
+Applying a move returns a new state instead.
 
 Directions are written as (x, y, z), 
 where x points right, 
@@ -35,6 +36,46 @@ _SOLVED_COLORS = {
 _STICKERS_PER_FACE = 9
 
 
+def dot(first, second):
+    """Return the dot product of two directions."""
+    return first[0] * second[0] + first[1] * second[1] + first[2] * second[2]
+
+
+def cross(first, second):
+    """Return the cross product of two directions."""
+    return (
+        first[1] * second[2] - first[2] * second[1],
+        first[2] * second[0] - first[0] * second[2],
+        first[0] * second[1] - first[1] * second[0],
+    )
+
+
+def _rotate_clockwise(vector, axis):
+    """Turn a vector 90 degrees clockwise around an axis and return the new vector.
+
+    vector: a sticker's position, or the direction it faces
+    axis: the direction the turning face points
+
+    Clockwise is as seen when looking straight at that face from outside the cube.
+
+    Example, turning R:
+    (1, 1, 1) becomes (1, 1, -1), so top-front-right moves to top-back-right.
+    """
+    
+    # A turn keeps the part of the vector along the axis, and swings the other part:
+    #     Turn      Along the axis    The other part
+    #     R or L    x                 y and z
+    #     U or D    y                 x and z
+    #     F or B    z                 x and y
+    along_axis = dot(vector, axis)  # a number: how far the vector goes along the axis
+    sideways = cross(vector, axis)  # a vector: the other part, after it has swung 90 degrees
+    return (
+        along_axis * axis[0] + sideways[0],
+        along_axis * axis[1] + sideways[1],
+        along_axis * axis[2] + sideways[2],
+    )
+
+
 def _build_stickers():
     """Return all 54 stickers as (position, direction).
 
@@ -56,8 +97,38 @@ def _build_stickers():
     return tuple(stickers)
 
 
+def _build_move_table(face):
+    """Work out where each sticker comes from when a face is turned clockwise.
+
+    The table has one entry per place on the cube. Each entry is the old index of
+    the sticker that is there after the turn.
+
+    Example, turning R:
+    move_table[5] is 23, so the sticker at index 23 moves to index 5.
+    """
+    axis = _FACES[face][0]
+    move_table = list(range(len(STICKERS)))  # start with no sticker moving: 0 from 0, 1 from 1, and so on
+
+    for old_index, (position, direction) in enumerate(STICKERS):
+        if dot(position, axis) != 1:
+            continue  # not in the turning layer, so this sticker stays where it is
+        new_sticker = (_rotate_clockwise(position, axis), _rotate_clockwise(direction, axis))
+        new_index = STICKERS.index(new_sticker)
+        move_table[new_index] = old_index
+
+    return tuple(move_table)
+
+
 STICKERS = _build_stickers()
 SOLVED_STATE = tuple(_SOLVED_COLORS[face] for face in _FACES for _ in range(_STICKERS_PER_FACE))
+
+_MOVE_TABLES = {face: _build_move_table(face) for face in _FACES}
+MOVES = tuple(_MOVE_TABLES)
+
+
+def apply_move(state, move):
+    """Return the new state after making one move."""
+    return tuple(state[old_index] for old_index in _MOVE_TABLES[move])
 
 
 def is_solved(state):

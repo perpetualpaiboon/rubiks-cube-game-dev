@@ -1,6 +1,20 @@
 """Tests for the cube rules in cube.py."""
 
+import pytest
+
 import cube
+
+_FACE_ORDER = "URFDLB"
+_TOP_ROW =          (0, 1, 2)
+_BOTTOM_ROW =       (6, 7, 8)
+_LEFT_COLUMN =      (0, 3, 6)
+_RIGHT_COLUMN =     (2, 5, 8)
+
+
+def _get_colors(state, face, places):
+    """Return the colors at the given places (0 to 8, left to right and top to bottom) of one face."""
+    start = _FACE_ORDER.index(face) * 9
+    return [state[start + place] for place in places]
 
 
 def test_cube_has_54_different_stickers():
@@ -28,3 +42,40 @@ def test_cube_with_two_swapped_stickers_is_not_solved():
     state = list(cube.SOLVED_STATE)
     state[0], state[9] = state[9], state[0]
     assert not cube.is_solved(tuple(state))
+
+
+# Each row says which color must arrive where after one move on a solved cube.
+# Without this test, a cube where every move turns the wrong way would still
+# pass the other tests.
+@pytest.mark.parametrize("move, face, places, expected_color", [
+    ("U", "F", _TOP_ROW,        "red"),
+    ("R", "U", _RIGHT_COLUMN,   "green"),
+    ("F", "R", _LEFT_COLUMN,    "white"),
+    ("D", "R", _BOTTOM_ROW,     "green"),
+    ("L", "F", _LEFT_COLUMN,    "white"),
+    ("B", "L", _LEFT_COLUMN,    "white"),
+])
+def test_moves_turn_the_right_way(move, face, places, expected_color):
+    state = cube.apply_move(cube.SOLVED_STATE, move)
+    assert set(_get_colors(state, face, places)) == {expected_color}
+
+
+@pytest.mark.parametrize("move", cube.MOVES)
+def test_one_turn_moves_20_stickers(move):
+    numbered_stickers = tuple(range(54))
+    turned_stickers = cube.apply_move(numbered_stickers, move)
+    moved_stickers = [number for number in numbered_stickers if turned_stickers[number] != number]
+    assert len(moved_stickers) == 20  # 8 around the center of the face, and 12 on the sides next to it
+
+
+@pytest.mark.parametrize("move", cube.MOVES)
+def test_one_turn_is_not_solved(move):
+    assert not cube.is_solved(cube.apply_move(cube.SOLVED_STATE, move))
+
+
+@pytest.mark.parametrize("move", cube.MOVES)
+def test_four_turns_restore_the_cube(move):
+    state = cube.SOLVED_STATE
+    for _ in range(4):
+        state = cube.apply_move(state, move)
+    assert state == cube.SOLVED_STATE
