@@ -33,6 +33,13 @@ _SOLVED_COLORS = {
     "B": "blue",
 }
 
+# What can follow a face's letter, and how many clockwise quarter turns it means
+_QUARTER_TURNS = {
+    "":     1,
+    "2":    2,
+    "'":    3,  # three clockwise turns are the same as one counterclockwise turn
+}
+
 _STICKERS_PER_FACE = 9
 
 
@@ -97,13 +104,13 @@ def _build_stickers():
     return tuple(stickers)
 
 
-def _build_move_table(face):
-    """Work out where each sticker comes from when a face is turned clockwise.
+def _build_move_table(face, quarter_turns):
+    """Work out where each sticker comes from when a face makes a number of clockwise quarter turns.
 
     The table has one entry per place on the cube. Each entry is the old index of
     the sticker that is there after the turn.
 
-    Example, turning R:
+    Example, turning R once:
     move_table[5] is 23, so the sticker at index 23 moves to index 5.
     """
     axis = _FACES[face][0]
@@ -112,8 +119,10 @@ def _build_move_table(face):
     for old_index, (position, direction) in enumerate(STICKERS):
         if dot(position, axis) != 1:
             continue  # not in the turning layer, so this sticker stays where it is
-        new_sticker = (_rotate_clockwise(position, axis), _rotate_clockwise(direction, axis))
-        new_index = STICKERS.index(new_sticker)
+        for _ in range(quarter_turns):
+            position = _rotate_clockwise(position, axis)
+            direction = _rotate_clockwise(direction, axis)
+        new_index = STICKERS.index((position, direction))
         move_table[new_index] = old_index
 
     return tuple(move_table)
@@ -122,7 +131,11 @@ def _build_move_table(face):
 STICKERS = _build_stickers()
 SOLVED_STATE = tuple(_SOLVED_COLORS[face] for face in _FACES for _ in range(_STICKERS_PER_FACE))
 
-_MOVE_TABLES = {face: _build_move_table(face) for face in _FACES}
+_MOVE_TABLES = {
+    face + suffix: _build_move_table(face, quarter_turns)
+    for face in _FACES
+    for suffix, quarter_turns in _QUARTER_TURNS.items()
+}
 MOVES = tuple(_MOVE_TABLES)
 
 

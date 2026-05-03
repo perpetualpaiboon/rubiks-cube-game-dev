@@ -79,3 +79,16 @@ def test_four_turns_restore_the_cube(move):
     for _ in range(4):
         state = cube.apply_move(state, move)
     assert state == cube.SOLVED_STATE
+
+
+@pytest.mark.parametrize("face", _FACE_ORDER)
+def test_half_turn_is_the_same_as_two_turns(face):
+    turned_once = cube.apply_move(cube.SOLVED_STATE, face)
+    turned_twice = cube.apply_move(turned_once, face)
+    assert cube.apply_move(cube.SOLVED_STATE, face + "2") == turned_twice
+
+
+@pytest.mark.parametrize("face", _FACE_ORDER)
+def test_counterclockwise_turn_undoes_a_clockwise_turn(face):
+    turned_state = cube.apply_move(cube.SOLVED_STATE, face)
+    assert cube.apply_move(turned_state, face + "'") == cube.SOLVED_STATE
