@@ -33,7 +33,23 @@ _SOLVED_COLORS = {
     "B": "blue",
 }
 
-# What can follow a face's letter, and how many clockwise quarter turns it means
+# For each move: the face it turns with, and which layer turns. Layers are counted
+# along that face's direction: 1 is the face itself, and 0 is the middle layer.
+_TURNS = {
+    "U": ("U", 1),
+    "R": ("R", 1),
+    "F": ("F", 1),
+    "D": ("D", 1),
+    "L": ("L", 1),
+    "B": ("B", 1),
+
+    # Middle layers
+    "M": ("L", 0),
+    "E": ("D", 0),
+    "S": ("F", 0),
+}
+
+# What can follow a move's letter, and how many clockwise quarter turns it means
 _QUARTER_TURNS = {
     "":     1,
     "2":    2,
@@ -104,8 +120,8 @@ def _build_stickers():
     return tuple(stickers)
 
 
-def _build_move_table(face, quarter_turns):
-    """Work out where each sticker comes from when a face makes a number of clockwise quarter turns.
+def _build_move_table(face, layer, quarter_turns):
+    """Work out where each sticker comes from when a layer makes a number of clockwise quarter turns.
 
     The table has one entry per place on the cube. Each entry is the old index of
     the sticker that is there after the turn.
@@ -117,7 +133,7 @@ def _build_move_table(face, quarter_turns):
     move_table = list(range(len(STICKERS)))  # start with no sticker moving: 0 from 0, 1 from 1, and so on
 
     for old_index, (position, direction) in enumerate(STICKERS):
-        if dot(position, axis) != 1:
+        if dot(position, axis) != layer:
             continue  # not in the turning layer, so this sticker stays where it is
         for _ in range(quarter_turns):
             position = _rotate_clockwise(position, axis)
@@ -132,8 +148,8 @@ STICKERS = _build_stickers()
 SOLVED_STATE = tuple(_SOLVED_COLORS[face] for face in _FACES for _ in range(_STICKERS_PER_FACE))
 
 _MOVE_TABLES = {
-    face + suffix: _build_move_table(face, quarter_turns)
-    for face in _FACES
+    name + suffix: _build_move_table(face, layer, quarter_turns)
+    for name, (face, layer) in _TURNS.items()
     for suffix, quarter_turns in _QUARTER_TURNS.items()
 }
 MOVES = tuple(_MOVE_TABLES)
