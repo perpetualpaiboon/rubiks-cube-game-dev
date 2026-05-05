@@ -6,6 +6,7 @@ import cube
 
 _FACE_ORDER = "URFDLB"
 _MIDDLE_LAYERS = "MES"
+_WIDE_MOVES = "urfdlb"
 _TOP_ROW =          (0, 1, 2)
 _MIDDLE_ROW =       (3, 4, 5)
 _BOTTOM_ROW =       (6, 7, 8)
@@ -68,6 +69,12 @@ def test_cube_with_two_swapped_stickers_is_not_solved():
     ("M", "F", _MIDDLE_COLUMN,  "white"),
     ("E", "R", _MIDDLE_ROW,     "green"),
     ("S", "R", _MIDDLE_COLUMN,  "white"),
+    ("u", "F", _MIDDLE_ROW,     "red"),
+    ("r", "U", _MIDDLE_COLUMN,  "green"),
+    ("f", "R", _MIDDLE_COLUMN,  "white"),
+    ("d", "R", _MIDDLE_ROW,     "green"),
+    ("l", "F", _MIDDLE_COLUMN,  "white"),
+    ("b", "L", _MIDDLE_COLUMN,  "white"),
 ])
 def test_moves_turn_the_right_way(move, face, places, expected_color):
     state = cube.apply_move(cube.SOLVED_STATE, move)
@@ -84,6 +91,21 @@ def test_middle_layer_turn_moves_12_stickers(move):
     assert _count_moved_stickers(move) == 12  # 3 on each of the 4 faces it goes through
 
 
+@pytest.mark.parametrize("wide_move, face_move, middle_move", [
+    ("u", "U", "E'"),
+    ("r", "R", "M'"),
+    ("f", "F", "S"),
+    ("d", "D", "E"),
+    ("l", "L", "M"),
+    ("b", "B", "S'"),
+])
+def test_wide_move_turns_a_face_and_its_middle_layer(wide_move, face_move, middle_move):
+    numbered_stickers = tuple(range(54))
+    face_turned = cube.apply_move(numbered_stickers, face_move)
+    both_turned = cube.apply_move(face_turned, middle_move)
+    assert cube.apply_move(numbered_stickers, wide_move) == both_turned
+
+
 @pytest.mark.parametrize("move", cube.MOVES)
 def test_one_turn_is_not_solved(move):
     assert not cube.is_solved(cube.apply_move(cube.SOLVED_STATE, move))
@@ -97,14 +119,14 @@ def test_four_turns_restore_the_cube(move):
     assert state == cube.SOLVED_STATE
 
 
-@pytest.mark.parametrize("move", _FACE_ORDER + _MIDDLE_LAYERS)
+@pytest.mark.parametrize("move", _FACE_ORDER + _MIDDLE_LAYERS + _WIDE_MOVES)
 def test_half_turn_is_the_same_as_two_turns(move):
     turned_once = cube.apply_move(cube.SOLVED_STATE, move)
     turned_twice = cube.apply_move(turned_once, move)
     assert cube.apply_move(cube.SOLVED_STATE, move + "2") == turned_twice
 
 
-@pytest.mark.parametrize("move", _FACE_ORDER + _MIDDLE_LAYERS)
+@pytest.mark.parametrize("move", _FACE_ORDER + _MIDDLE_LAYERS + _WIDE_MOVES)
 def test_counterclockwise_turn_undoes_a_clockwise_turn(move):
     turned_state = cube.apply_move(cube.SOLVED_STATE, move)
     assert cube.apply_move(turned_state, move + "'") == cube.SOLVED_STATE
