@@ -7,12 +7,14 @@ import cube
 _FACE_ORDER = "URFDLB"
 _MIDDLE_LAYERS = "MES"
 _WIDE_MOVES = "urfdlb"
+_ROTATIONS = "xyz"
 _TOP_ROW =          (0, 1, 2)
 _MIDDLE_ROW =       (3, 4, 5)
 _BOTTOM_ROW =       (6, 7, 8)
 _LEFT_COLUMN =      (0, 3, 6)
 _MIDDLE_COLUMN =    (1, 4, 7)
 _RIGHT_COLUMN =     (2, 5, 8)
+_WHOLE_FACE =       (0, 1, 2, 3, 4, 5, 6, 7, 8)
 
 
 def _get_colors(state, face, places):
@@ -75,6 +77,9 @@ def test_cube_with_two_swapped_stickers_is_not_solved():
     ("d", "R", _MIDDLE_ROW,     "green"),
     ("l", "F", _MIDDLE_COLUMN,  "white"),
     ("b", "L", _MIDDLE_COLUMN,  "white"),
+    ("x", "U", _WHOLE_FACE,     "green"),
+    ("y", "F", _WHOLE_FACE,     "red"),
+    ("z", "R", _WHOLE_FACE,     "white"),
 ])
 def test_moves_turn_the_right_way(move, face, places, expected_color):
     state = cube.apply_move(cube.SOLVED_STATE, move)
@@ -106,9 +111,38 @@ def test_wide_move_turns_a_face_and_its_middle_layer(wide_move, face_move, middl
     assert cube.apply_move(numbered_stickers, wide_move) == both_turned
 
 
-@pytest.mark.parametrize("move", cube.MOVES)
+@pytest.mark.parametrize("rotation, face_move, middle_move, opposite_move", [
+    ("x", "R", "M'", "L'"),
+    ("y", "U", "E'", "D'"),
+    ("z", "F", "S", "B'"),
+])
+def test_rotation_turns_all_three_layers(rotation, face_move, middle_move, opposite_move):
+    numbered_stickers = tuple(range(54))
+    state = cube.apply_move(numbered_stickers, face_move)
+    state = cube.apply_move(state, middle_move)
+    state = cube.apply_move(state, opposite_move)
+    assert cube.apply_move(numbered_stickers, rotation) == state
+
+
+@pytest.mark.parametrize("move", [move for move in cube.MOVES if move[0] not in _ROTATIONS])
 def test_one_turn_is_not_solved(move):
     assert not cube.is_solved(cube.apply_move(cube.SOLVED_STATE, move))
+
+
+def test_solved_cube_is_solved_in_all_24_orientations():
+    orientations = {cube.SOLVED_STATE}
+    unexplored = [cube.SOLVED_STATE]
+    while unexplored:
+        state = unexplored.pop()
+        for rotation in _ROTATIONS:
+            rotated_state = cube.apply_move(state, rotation)
+            if rotated_state not in orientations:
+                orientations.add(rotated_state)
+                unexplored.append(rotated_state)
+
+    assert len(orientations) == 24  # 6 colors can be on top, and then 4 can be at the front
+    for state in orientations:
+        assert cube.is_solved(state)
 
 
 @pytest.mark.parametrize("move", cube.MOVES)
@@ -119,14 +153,14 @@ def test_four_turns_restore_the_cube(move):
     assert state == cube.SOLVED_STATE
 
 
-@pytest.mark.parametrize("move", _FACE_ORDER + _MIDDLE_LAYERS + _WIDE_MOVES)
+@pytest.mark.parametrize("move", _FACE_ORDER + _MIDDLE_LAYERS + _WIDE_MOVES + _ROTATIONS)
 def test_half_turn_is_the_same_as_two_turns(move):
     turned_once = cube.apply_move(cube.SOLVED_STATE, move)
     turned_twice = cube.apply_move(turned_once, move)
     assert cube.apply_move(cube.SOLVED_STATE, move + "2") == turned_twice
 
 
-@pytest.mark.parametrize("move", _FACE_ORDER + _MIDDLE_LAYERS + _WIDE_MOVES)
+@pytest.mark.parametrize("move", _FACE_ORDER + _MIDDLE_LAYERS + _WIDE_MOVES + _ROTATIONS)
 def test_counterclockwise_turn_undoes_a_clockwise_turn(move):
     turned_state = cube.apply_move(cube.SOLVED_STATE, move)
     assert cube.apply_move(turned_state, move + "'") == cube.SOLVED_STATE

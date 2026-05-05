@@ -34,7 +34,10 @@ _SOLVED_COLORS = {
 }
 
 # For each move: the face it turns with, and which layers turn. Layers are counted
-# along that face's direction: 1 is the face itself, and 0 is the middle layer.
+# along that face's direction: 
+# 1 is the face itself, 
+# 0 is the middle layer, and 
+# -1 is the opposite face.
 _TURNS = {
     "U": ("U", (1,)),
     "R": ("R", (1,)),
@@ -55,6 +58,11 @@ _TURNS = {
     "d": ("D", (0, 1)),
     "l": ("L", (0, 1)),
     "b": ("B", (0, 1)),
+
+    # Whole cube
+    "x": ("R", (-1, 0, 1)),
+    "y": ("U", (-1, 0, 1)),
+    "z": ("F", (-1, 0, 1)),
 }
 
 # What can follow a move's letter, and how many clockwise quarter turns it means
@@ -169,7 +177,7 @@ def apply_move(state, move):
 
 
 def is_solved(state):
-    """Return True if every face shows a single color."""
+    """Return True if every face shows a single color, no matter which way the cube is facing."""
     for start in range(0, len(state), _STICKERS_PER_FACE):
         face_colors = state[start:start + _STICKERS_PER_FACE]
         if len(set(face_colors)) != 1:
