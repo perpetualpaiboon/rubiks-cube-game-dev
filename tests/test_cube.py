@@ -23,6 +23,11 @@ def _get_colors(state, face, places):
     return [state[start + place] for place in places]
 
 
+def _run(text, state=cube.SOLVED_STATE):
+    """Return the state after making the moves written in the text."""
+    return cube.apply_moves(state, cube.parse_moves(text))
+
+
 def _count_moved_stickers(move):
     """Return how many stickers are in a different place after one move."""
     numbered_stickers = tuple(range(54))
@@ -164,3 +169,39 @@ def test_half_turn_is_the_same_as_two_turns(move):
 def test_counterclockwise_turn_undoes_a_clockwise_turn(move):
     turned_state = cube.apply_move(cube.SOLVED_STATE, move)
     assert cube.apply_move(turned_state, move + "'") == cube.SOLVED_STATE
+
+
+def test_parse_moves_reads_notation():
+    assert cube.parse_moves("R U2  F'") == ["R", "U2", "F'"]
+    assert cube.parse_moves("") == []
+
+
+@pytest.mark.parametrize("text", ["Q", "R3", "m", "RU", "R''"])
+def test_parse_moves_rejects_unknown_moves(text):
+    with pytest.raises(ValueError):
+        cube.parse_moves(text)
+
+
+def test_t_permutation_gives_the_known_result():
+    """The T permutation swaps two corners and two edges of the top layer, and nothing else."""
+    state = _run("R U R' U' R' F R2 U' R' U' R U R' F'")
+
+    assert _get_colors(state, "F", _TOP_ROW) == ["green", "green", "red"]
+    assert _get_colors(state, "R", _TOP_ROW) == ["blue", "orange", "green"]
+    assert _get_colors(state, "B", _TOP_ROW) == ["red", "blue", "blue"]
+    assert _get_colors(state, "L", _TOP_ROW) == ["orange", "red", "orange"]
+
+    changed_places = [place for place in range(54) if state[place] != cube.SOLVED_STATE[place]]
+    assert len(changed_places) == 6
+
+
+@pytest.mark.parametrize("text, repeats", [
+    ("R U R' U'",   6),
+    ("R U",         105),
+])
+def test_sequence_first_restores_the_cube_after_known_repeats(text, repeats):
+    state = cube.SOLVED_STATE
+    for _ in range(repeats - 1):
+        state = _run(text, state)
+        assert state != cube.SOLVED_STATE
+    assert _run(text, state) == cube.SOLVED_STATE

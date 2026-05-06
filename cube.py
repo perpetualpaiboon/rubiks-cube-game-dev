@@ -171,9 +171,25 @@ _MOVE_TABLES = {
 MOVES = tuple(_MOVE_TABLES)
 
 
+def parse_moves(text):
+    """Turn text like "R U2 F'" into a list of moves. Raise ValueError if a move doesn't exist."""
+    moves = text.split()
+    for move in moves:
+        if move not in _MOVE_TABLES:
+            raise ValueError(f"Unknown move: {move}")
+    return moves
+
+
 def apply_move(state, move):
     """Return the new state after making one move."""
     return tuple(state[old_index] for old_index in _MOVE_TABLES[move])
+
+
+def apply_moves(state, moves):
+    """Return the new state after making a list of moves in order."""
+    for move in moves:
+        state = apply_move(state, move)
+    return state
 
 
 def is_solved(state):
