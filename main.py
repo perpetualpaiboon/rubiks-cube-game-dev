@@ -1,24 +1,35 @@
 """Run this file to start the game."""
 
-from ursina import Ursina, window
+from panda3d.core import AntialiasAttrib, loadPrcFileData
+from ursina import Ursina, camera, window
 
+import cube
 import theme
+from cube_view import CubeView
 
-_WINDOW_SIZE = (1280, 720)
+_WINDOW_SIZE =      (1280, 720)
+_FIELD_OF_VIEW =    23  # in degrees. A smaller angle zooms in, a larger one zooms out.
+_CAMERA_POSITION =  (0, 0, -21.5)
 
 
 def _open_window():
     """Open the game window and return the Ursina app."""
+    loadPrcFileData("", "framebuffer-multisample 1\nmultisamples 4")    # Smooths the edges of the cube.
+
     # development_mode=False hides Ursina's own buttons and most of its shortcuts
     app = Ursina(title="Rubik's Cube", size=_WINDOW_SIZE, borderless=False, development_mode=False)
     window.input_entity.enabled = False  # turns off F10, F11 and F12
     window.color = theme.BACKGROUND_COLOR
+    app.render.set_antialias(AntialiasAttrib.MMultisample)  # turns on the smooth edges
+    camera.perspective_lens.set_min_fov(_FIELD_OF_VIEW)     # Keeps the whole cube in view at any window shape
+    camera.position = _CAMERA_POSITION
     return app
 
 
 def main():
-    """Start the game."""
+    """Start the game: open the window and show the cube."""
     app = _open_window()
+    CubeView(cube.SOLVED_STATE)
     app.run()
 
 
