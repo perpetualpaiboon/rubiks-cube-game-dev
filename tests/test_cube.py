@@ -205,3 +205,11 @@ def test_sequence_first_restores_the_cube_after_known_repeats(text, repeats):
         state = _run(text, state)
         assert state != cube.SOLVED_STATE
     assert _run(text, state) == cube.SOLVED_STATE
+
+
+@pytest.mark.parametrize("move", cube.MOVES)
+def test_inverse_undoes_the_move(move):
+    state = _run("R U F' L2 D B")
+    moved_state = cube.apply_move(state, move)
+    assert moved_state != state
+    assert cube.apply_move(moved_state, cube.invert_move(move)) == state

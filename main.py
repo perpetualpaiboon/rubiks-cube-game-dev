@@ -3,9 +3,10 @@
 from panda3d.core import AntialiasAttrib, loadPrcFileData
 from ursina import Ursina, camera, window
 
-import cube
 import theme
+from controls import Controls
 from cube_view import CubeView
+from game_session import GameSession
 
 _WINDOW_SIZE =      (1280, 720)
 _FIELD_OF_VIEW =    23  # in degrees. A smaller angle zooms in, a larger one zooms out.
@@ -27,9 +28,17 @@ def _open_window():
 
 
 def main():
-    """Start the game: open the window and show the cube."""
+    """Start the game: open the window, build every part, and connect them."""
     app = _open_window()
-    CubeView(cube.SOLVED_STATE)
+
+    def on_turn(new_state):
+        """Called by the game session every time the cube turns."""
+        cube_view.show_state(new_state)
+
+    session = GameSession(on_turn)
+    cube_view = CubeView(session.get_state())
+    Controls(on_move=session.make_move)
+
     app.run()
 
 

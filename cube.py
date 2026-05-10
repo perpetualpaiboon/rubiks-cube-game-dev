@@ -192,6 +192,15 @@ def apply_moves(state, moves):
     return state
 
 
+def invert_move(move):
+    """Return the move that undoes the given move."""
+    if move.endswith("2"):
+        return move
+    if move.endswith("'"):
+        return move[:-1]
+    return move + "'"
+
+
 def is_solved(state):
     """Return True if every face shows a single color, no matter which way the cube is facing."""
     for start in range(0, len(state), _STICKERS_PER_FACE):
