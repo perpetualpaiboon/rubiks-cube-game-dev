@@ -213,3 +213,17 @@ def test_inverse_undoes_the_move(move):
     moved_state = cube.apply_move(state, move)
     assert moved_state != state
     assert cube.apply_move(moved_state, cube.invert_move(move)) == state
+
+
+@pytest.mark.parametrize("move, piece_count, expected_degrees", [
+    ("R",   9,  90),
+    ("R2",  9,  180),
+    ("R'",  9,  -90),
+    ("M",   8,  90),
+    ("r",   17, 90),
+    ("x",   26, 90),
+])
+def test_get_turn_describes_the_animation(move, piece_count, expected_degrees):
+    _, positions, degrees = cube.get_turn(move)
+    assert len(positions) == piece_count
+    assert degrees == expected_degrees

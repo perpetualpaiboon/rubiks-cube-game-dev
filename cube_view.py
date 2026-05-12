@@ -1,6 +1,8 @@
-"""Draws the 3D cube on screen."""
+"""Draws the 3D cube on screen and animates its turns."""
 
-from ursina import Entity, Quad, Vec3, color
+from collections import deque
+
+from ursina import Entity, Quad, Vec3, color, time
 
 import cube
 import orientation
@@ -27,6 +29,20 @@ _PIECE_SIZE =       0.98
 _STICKER_SIZE =     0.86
 _STICKER_DISTANCE = 0.495
 
+_QUARTER_TURN_SECONDS = 0.18
+
+
+class _Turn:
+    """One turn of a layer on screen."""
+
+    def __init__(self, axis, positions, degrees, new_state):
+        """Describe the turn. new_state is the state to show once it's finished."""
+        self.axis =         axis
+        self.positions =    positions
+        self.degrees =      degrees
+        self.new_state =    new_state
+        self.progress =     0  # from 0 (just started) to 1 (finished)
+
 
 class CubeView:
     """The cube on screen.
@@ -37,7 +53,11 @@ class CubeView:
 
     def __init__(self, state):
         """Build the cube and show the given state."""
-        self._root = Entity()
+        self._waiting_turns = deque()  # oldest first
+        self._current_turn = None
+
+        self._root = Entity(update=self._update)
+        self._turning_layer = Entity(parent=self._root)  # holds the pieces that are turning right now
         self._pieces = self._build_pieces()
         self._stickers = self._build_stickers()
         self._root.quaternion = orientation.HOME  # tilted 
@@ -71,6 +91,59 @@ class CubeView:
         return stickers
 
     def show_state(self, state):
+        """Show the given state right away, skipping any turns that haven't finished."""
+        self._waiting_turns.clear()
+        self._current_turn = None
+        self._put_layer_back()
+        self._color_stickers(state)
+
+    def animate_move(self, move, new_state):
+        """Add a turn to the waiting line. _update() plays the turns one at a time."""
+        axis, positions, degrees = cube.get_turn(move)
+        self._waiting_turns.append(_Turn(axis, positions, degrees, new_state))
+
+    def _update(self):
+        """Play the turns in the waiting line, a small step at a time.
+
+        Ursina calls this many times a second, each time it draws the screen.
+        """        
+        if self._current_turn is None and self._waiting_turns:
+            self._current_turn = self._waiting_turns.popleft()
+            self._pick_up_layer(self._current_turn.positions)
+        if self._current_turn is not None:
+            self._continue_turn()
+
+    def _pick_up_layer(self, positions):
+        """Attach the given pieces to the turning layer, so they all turn together."""
+        for position in positions:
+            self._pieces[position].parent = self._turning_layer
+
+    def _continue_turn(self):
+        """Turn the layer one small step further. After the last step, show the new state."""
+        turn = self._current_turn
+        # Turn faster when more turns are waiting, to keep up with fast key presses
+        seconds = _QUARTER_TURN_SECONDS * abs(turn.degrees) / 90 / (1 + len(self._waiting_turns))
+        turn.progress = min(1, turn.progress + time.dt / seconds)  # time.dt is the time since the last picture
+
+        # Start slowly, speed up in the middle, and slow down at the end.
+        smooth_progress = turn.progress ** 2 * (3 - 2 * turn.progress) # This formula is called "smoothstep".
+        self._turning_layer.quaternion = orientation.get_turn_rotation(turn.axis, turn.degrees * smooth_progress)
+
+        if turn.progress == 1:
+            self._current_turn = None
+            self._put_layer_back()
+            self._color_stickers(turn.new_state)
+
+    def _put_layer_back(self):
+        """Move every piece back to where it started.
+
+        The player doesn't see this, because the stickers get their new colors at the same moment.
+        """
+        self._turning_layer.rotation = (0, 0, 0)
+        for piece in self._pieces.values():
+            piece.parent = self._root
+
+    def _color_stickers(self, state):
         """Color every sticker to match the given state."""
         for sticker, color_name in zip(self._stickers, state):
             sticker.color = _STICKER_COLORS[color_name]

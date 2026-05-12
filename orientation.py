@@ -20,6 +20,13 @@ def to_screen(direction):
     return LVector3f(x, y, -z)
 
 
+def get_turn_rotation(axis, degrees):
+    """Return the rotation for turning a layer clockwise around an axis from cube.py."""
+    rotation = Quat()
+    rotation.set_from_axis_angle(degrees, to_screen(axis))
+    return rotation
+
+
 def tilt(orientation, degrees_right, degrees_up):
     """Return the orientation after pushing the front of the cube to the right and up.
 

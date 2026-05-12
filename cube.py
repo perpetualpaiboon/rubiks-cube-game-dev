@@ -192,6 +192,18 @@ def apply_moves(state, moves):
     return state
 
 
+def get_turn(move):
+    """Return how to animate a move: the axis, the positions that turn, and the clockwise degrees."""
+    face, layers = _TURNS[move[0]]
+    axis = _FACES[face][0]
+    positions = {position for position, _ in STICKERS if dot(position, axis) in layers}
+    if move.endswith("'"):
+        degrees = -90  # one quarter turn back, instead of three forward
+    else:
+        degrees = 90 * _QUARTER_TURNS[move[1:]]
+    return axis, positions, degrees
+
+
 def invert_move(move):
     """Return the move that undoes the given move."""
     if move.endswith("2"):

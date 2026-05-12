@@ -31,9 +31,9 @@ def main():
     """Start the game: open the window, build every part, and connect them."""
     app = _open_window()
 
-    def on_turn(new_state):
+    def on_turn(move, new_state):
         """Called by the game session every time the cube turns."""
-        cube_view.show_state(new_state)
+        cube_view.animate_move(move, new_state)
 
     session = GameSession(on_turn)
     cube_view = CubeView(session.get_state())
