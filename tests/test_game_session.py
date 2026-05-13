@@ -1,5 +1,7 @@
 """Tests for the game in game_session.py."""
 
+import random
+
 import cube
 from game_session import GameSession
 
@@ -29,3 +31,53 @@ def test_every_move_starts_from_the_last_state():
     after_second_move = cube.apply_move(after_first_move, "U'")
     assert session.get_state() == after_second_move
     assert turns == [("R", after_first_move), ("U'", after_second_move)]
+
+
+def test_undo_and_redo_go_back_and_forth():
+    turns = []
+    session = _start(turns)
+    session.make_move("R")
+    after_first_move = session.get_state()
+    session.make_move("U2")
+    after_second_move = session.get_state()
+
+    session.undo()
+    assert session.get_state() == after_first_move
+    session.undo()
+    assert session.get_state() == cube.SOLVED_STATE
+    session.redo()
+    assert session.get_state() == after_first_move
+    session.redo()
+    assert session.get_state() == after_second_move
+
+    shown_moves = [move for move, _ in turns]
+    assert shown_moves == ["R", "U2", "U2", "R'", "R", "U2"]
+
+
+def test_nothing_happens_when_there_is_nothing_to_undo_or_redo():
+    turns = []
+    session = _start(turns)
+    session.undo()
+    session.redo()
+    assert session.get_state() == cube.SOLVED_STATE
+    assert turns == []
+
+
+def test_new_move_clears_the_moves_to_redo():
+    session = _start([])
+    session.make_move("R")
+    session.undo()
+    session.make_move("U")
+    after_new_move = session.get_state()
+    session.redo()
+    assert session.get_state() == after_new_move
+
+
+def test_undoing_everything_solves_the_cube_again():
+    generator = random.Random(0)  # always gives the same moves
+    session = _start([])
+    for move in generator.choices(cube.MOVES, k=100):
+        session.make_move(move)
+    for _ in range(100):
+        session.undo()
+    assert session.get_state() == cube.SOLVED_STATE

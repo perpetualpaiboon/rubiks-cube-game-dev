@@ -10,12 +10,34 @@ class GameSession:
         """Start with a solved cube. on_turn is called with (move, new state) every time the cube turns."""
         self._on_turn = on_turn
         self._state = cube.SOLVED_STATE
+        self._undo_moves = []  # the moves that can be undone, newest last
+        self._redo_moves = []  # the moves that were undone, newest last
 
     def get_state(self):
         """Return the current cube state."""
         return self._state
 
     def make_move(self, move):
-        """Make a move chosen by the player."""
+        """Make a move chosen by the player. Moves that were undone can't be redone after this."""
+        self._undo_moves.append(move)
+        self._redo_moves.clear()
+        self._turn(move)
+
+    def undo(self):
+        """Take back the last move, if there is one."""
+        if self._undo_moves:
+            move = self._undo_moves.pop()
+            self._redo_moves.append(move)
+            self._turn(cube.invert_move(move))
+
+    def redo(self):
+        """Make the last undone move again, if there is one."""
+        if self._redo_moves:
+            move = self._redo_moves.pop()
+            self._undo_moves.append(move)
+            self._turn(move)
+
+    def _turn(self, move):
+        """Update the state, and report the turn so it can be shown."""
         self._state = cube.apply_move(self._state, move)
         self._on_turn(move, self._state)
