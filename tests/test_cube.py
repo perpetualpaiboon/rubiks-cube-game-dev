@@ -227,3 +227,13 @@ def test_get_turn_describes_the_animation(move, piece_count, expected_degrees):
     _, positions, degrees = cube.get_turn(move)
     assert len(positions) == piece_count
     assert degrees == expected_degrees
+
+
+@pytest.mark.parametrize("rotation", ["x", "x2", "x'", "y", "y2", "y'", "z", "z2", "z'"])
+@pytest.mark.parametrize("move", [move for move in cube.MOVES if not cube.is_rotation(move)])
+def test_renamed_move_turns_the_same_pieces(move, rotation):
+    """Turning and then rotating must give the same cube as rotating and then making the renamed turn."""
+    state = _run("R U F' L2 D B")
+    turned_first = cube.apply_moves(state, [move, rotation])
+    rotated_first = cube.apply_moves(state, [rotation, cube.rename_move(move, rotation)])
+    assert turned_first == rotated_first

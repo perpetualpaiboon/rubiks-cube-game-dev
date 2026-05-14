@@ -204,6 +204,38 @@ def get_turn(move):
     return axis, positions, degrees
 
 
+def is_rotation(move):
+    """Return True if a move rotates the whole cube instead of turning a layer."""
+    return move[0] in "xyz"
+
+
+def turn_direction(direction, rotation):
+    """Return where a direction points after rotating the whole cube with a move like "x" or "y'"."""
+    face, _ = _TURNS[rotation[0]]
+    for _ in range(_QUARTER_TURNS[rotation[1:]]):
+        direction = _rotate_clockwise(direction, _FACES[face][0])
+    return direction
+
+
+def rename_move(move, rotation):
+    """Return the new name of a layer turn after the whole cube is rotated.
+
+    Example: a y rotation brings the right face to the front, so R becomes F.
+    """
+    face, layers = _TURNS[move[0]]
+    new_axis = turn_direction(_FACES[face][0], rotation)
+
+    for new_name, (new_face, new_layers) in _TURNS.items():
+        if new_layers != layers:
+            continue  # a face turn stays a face turn, and a wide move stays wide
+        same_way = dot(_FACES[new_face][0], new_axis)  # 1 is the same way, -1 is the opposite way
+        if same_way == 1:
+            return new_name + move[1:]
+        if same_way == -1 and layers == (0,):
+            # A middle layer has only one name, so turning it the other way needs the inverse
+            return invert_move(new_name + move[1:])
+
+
 def invert_move(move):
     """Return the move that undoes the given move."""
     if move.endswith("2"):

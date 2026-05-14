@@ -80,4 +80,25 @@ def test_undoing_everything_solves_the_cube_again():
         session.make_move(move)
     for _ in range(100):
         session.undo()
-    assert session.get_state() == cube.SOLVED_STATE
+    assert cube.is_solved(session.get_state())  # the cube may be facing another way
+
+
+def test_undo_takes_back_the_last_turn_after_rotating():
+    turns = []
+    session = _start(turns)
+    session.make_move("R")
+    session.make_move("y")
+    session.undo()
+
+    shown_moves = [move for move, _ in turns]
+    assert shown_moves == ["R", "y", "F'"]
+    assert session.get_state() == cube.apply_move(cube.SOLVED_STATE, "y")
+
+
+def test_rotating_keeps_the_moves_to_redo():
+    session = _start([])
+    session.make_move("R")
+    session.undo()
+    session.make_move("y")
+    session.redo()
+    assert session.get_state() == cube.apply_moves(cube.SOLVED_STATE, ["y", "F"])

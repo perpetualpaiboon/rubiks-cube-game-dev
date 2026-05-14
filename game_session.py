@@ -19,19 +19,31 @@ class GameSession:
 
     def make_move(self, move):
         """Make a move chosen by the player. Moves that were undone can't be redone after this."""
+        if cube.is_rotation(move):
+            self._rotate_cube(move)
+            return
         self._undo_moves.append(move)
         self._redo_moves.clear()
         self._turn(move)
 
+    def _rotate_cube(self, rotation):
+        """Rotate the whole cube. This can't be undone, because it doesn't change the puzzle.
+
+        The moves to undo and redo get new names, so they still turn the same pieces.
+        """
+        self._undo_moves = [cube.rename_move(move, rotation) for move in self._undo_moves]
+        self._redo_moves = [cube.rename_move(move, rotation) for move in self._redo_moves]
+        self._turn(rotation)
+
     def undo(self):
-        """Take back the last move, if there is one."""
+        """Take back the last layer turn, if there is one."""
         if self._undo_moves:
             move = self._undo_moves.pop()
             self._redo_moves.append(move)
             self._turn(cube.invert_move(move))
 
     def redo(self):
-        """Make the last undone move again, if there is one."""
+        """Make the last undone turn again, if there is one."""
         if self._redo_moves:
             move = self._redo_moves.pop()
             self._undo_moves.append(move)
