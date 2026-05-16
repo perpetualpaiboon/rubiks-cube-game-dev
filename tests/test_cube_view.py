@@ -118,3 +118,9 @@ def test_show_state_skips_unfinished_turns(view):
     view.show_state(cube.SOLVED_STATE)
     _run_frames(view, seconds=1)
     assert _get_picture(view) == solved_picture
+
+
+def test_look_tilts_the_cube_on_screen(view):
+    view.look(50, 20)
+    expected = orientation.tilt(orientation.HOME, 50, 20)
+    assert view._root.quaternion.almost_equal(expected, 0.001)

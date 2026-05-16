@@ -1,8 +1,10 @@
-"""Turns key presses into moves and other actions."""
+"""Turns keyboard and mouse input into moves, looking around, and other actions."""
 
-from ursina import Entity, held_keys
+from ursina import Entity, application, held_keys, mouse
 
 import cube
+
+_DEGREES_PER_WINDOW_HEIGHT = 220  # mouse sensitivity: a higher number tilts the cube more for the same drag
 
 _MOVE_KEYS = {
     "u":    "U",
@@ -36,24 +38,38 @@ def get_move(key, shift_held, w_held):
     return move
 
 
-class Controls:
-    """Listens to the keyboard, and passes on what the player wants to do."""
+def _get_mouse_position():
+    """Return the mouse position as (x, y) in window heights, or None if it's outside the window."""
+    if not application.base.win.get_pointer(0).in_window:
+        return None  # Ursina would report the middle of the window here
+    return mouse.x, mouse.y
 
-    def __init__(self, on_move, on_undo, on_redo):
-        """Start listening for keys, and remember the function to call for each action."""
+
+class Controls:
+    """Listens to the keyboard and mouse, and passes on what the player wants to do."""
+
+    def __init__(self, cube_view, on_move, on_undo, on_redo):
+        """Start listening for input, and remember the function to call for each action."""
+        self._cube_view = cube_view
         self._on_move = on_move
         self._on_undo = on_undo
         self._on_redo = on_redo
-        self._entity = Entity(input=self._handle_input)
+        self._held_button = None    # the mouse button being held to look around
+        self._last_position = None  # where the mouse was the last time the cube was tilted
+        self._entity = Entity(input=self._handle_input, update=self._update)
 
     def _handle_input(self, key):
-        """Called by Ursina every time a key is pressed or let go."""
-        if held_keys["control"]:
+        """Called by Ursina every time a key or mouse button is pressed or let go."""
+        if key in ("left mouse down", "right mouse down"):
+            self._start_looking(key.replace(" down", ""))
+        elif self._held_button is not None and key == self._held_button + " up":
+            self._stop_looking()
+        elif held_keys["control"]:
             self._handle_control_key(key)
-            return
-        move = get_move(key, held_keys["shift"], held_keys["w"])
-        if move is not None:
-            self._on_move(move)
+        else:
+            move = get_move(key, held_keys["shift"], held_keys["w"])
+            if move is not None:
+                self._on_move(move)
 
     def _handle_control_key(self, key):
         """Handle a key that is pressed while Ctrl is held."""
@@ -61,3 +77,31 @@ class Controls:
             self._on_undo()
         elif key == "y":
             self._on_redo()
+
+    def _start_looking(self, button):
+        """Start looking around. This lasts until the player lets go of the mouse button."""
+        position = _get_mouse_position()
+        if self._held_button is not None or position is None:
+            return
+        self._held_button = button
+        self._last_position = position
+
+    def _stop_looking(self):
+        """Stop looking around. The cube stays the way it is."""
+        self._look_to_mouse()  # include any movement since the last update
+        self._held_button = None
+
+    def _update(self):
+        """Called by Ursina each time it draws the screen. Keeps the cube in step with the mouse."""
+        if self._held_button is not None:
+            self._look_to_mouse()
+
+    def _look_to_mouse(self):
+        """Tilt the cube by however far the mouse has moved since last time."""
+        position = _get_mouse_position()
+        if position is None:
+            return
+        x, y = position
+        last_x, last_y = self._last_position
+        self._last_position = position
+        self._cube_view.look((x - last_x) * _DEGREES_PER_WINDOW_HEIGHT, (y - last_y) * _DEGREES_PER_WINDOW_HEIGHT)

@@ -27,3 +27,15 @@ def test_home_shows_the_top_front_and_right_faces():
 def test_home_does_not_lean_to_one_side():
     top = _get_screen_direction(orientation.HOME, "U")
     assert abs(top.x) < 0.001
+
+
+def test_tilt_pushes_the_front_the_same_way_as_the_mouse():
+    start = orientation.Quat.ident_quat()
+    assert _get_screen_direction(orientation.tilt(start, 30, 0), "F").x > 0
+    assert _get_screen_direction(orientation.tilt(start, 0, 30), "F").y > 0
+
+
+def test_looking_sideways_does_not_roll_the_cube():
+    top_before = _get_screen_direction(orientation.HOME, "U")
+    top_after = _get_screen_direction(orientation.tilt(orientation.HOME, 80, 0), "U")
+    assert top_before.almost_equal(top_after, 0.001)

@@ -1,4 +1,4 @@
-"""Draws the 3D cube on screen and animates its turns."""
+"""Draws the 3D cube on screen, animates its turns, and lets the player look around it."""
 
 from collections import deque
 
@@ -55,12 +55,13 @@ class CubeView:
         """Build the cube and show the given state."""
         self._waiting_turns = deque()  # oldest first
         self._current_turn = None
+        self._orientation = orientation.HOME  # which way the cube is tilted
 
         self._root = Entity(update=self._update)
         self._turning_layer = Entity(parent=self._root)  # holds the pieces that are turning right now
         self._pieces = self._build_pieces()
         self._stickers = self._build_stickers()
-        self._root.quaternion = orientation.HOME  # tilted 
+        self._root.quaternion = self._orientation
         self.show_state(state)
 
     def _build_pieces(self):
@@ -101,6 +102,11 @@ class CubeView:
         """Add a turn to the waiting line. _update() plays the turns one at a time."""
         axis, positions, degrees = cube.get_turn(move)
         self._waiting_turns.append(_Turn(axis, positions, degrees, new_state))
+
+    def look(self, degrees_right, degrees_up):
+        """Tilt the cube, so the player can see its other sides."""
+        self._orientation = orientation.tilt(self._orientation, degrees_right, degrees_up)
+        self._root.quaternion = self._orientation
 
     def _update(self):
         """Play the turns in the waiting line, a small step at a time.
