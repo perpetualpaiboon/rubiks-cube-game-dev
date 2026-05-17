@@ -69,13 +69,16 @@ class Controls:
         else:
             move = get_move(key, held_keys["shift"], held_keys["w"])
             if move is not None:
+                self._stop_looking()  # so R means the face the player now sees on the right
                 self._on_move(move)
 
     def _handle_control_key(self, key):
         """Handle a key that is pressed while Ctrl is held."""
         if key == "z":
+            self._stop_looking()
             self._on_undo()
         elif key == "y":
+            self._stop_looking()
             self._on_redo()
 
     def _start_looking(self, button):
@@ -85,11 +88,15 @@ class Controls:
             return
         self._held_button = button
         self._last_position = position
+        self._cube_view.start_looking()
 
     def _stop_looking(self):
-        """Stop looking around. The cube stays the way it is."""
+        """Let the cube settle, if the player was looking around."""
+        if self._held_button is None:
+            return
         self._look_to_mouse()  # include any movement since the last update
         self._held_button = None
+        self._cube_view.stop_looking()
 
     def _update(self):
         """Called by Ursina each time it draws the screen. Keeps the cube in step with the mouse."""

@@ -1,5 +1,6 @@
 """
-The math for placing the cube on screen and choosing which way it is tilted.
+The math for placing the cube on screen, choosing which way it is tilted, and
+settling it after the player looks around.
 
 An orientation is a Panda3D quaternion (Quat), which describes a 3D rotation.
 
@@ -10,8 +11,12 @@ so to_screen() flips it.
 
 from panda3d.core import LVector3f, Quat
 
+import cube
+
 _RIGHT = LVector3f(1, 0, 0)
 _UP =    LVector3f(0, 1, 0)
+
+_SETTLED_SIMILARITY = 0.999999  # close enough to the home view to stop moving
 
 
 def to_screen(direction):
@@ -46,7 +51,80 @@ def tilt(orientation, degrees_right, degrees_up):
     return new_orientation
 
 
+# The home view: the angle the cube always settles at, showing the top, front, and right faces.
+#
 # Quat.ident_quat() is the identity rotation, which means no rotation, so this starts
 # from a straight cube. The front is then pushed to the left and down, which brings the
 # right and top faces into view.
 HOME = tilt(Quat.ident_quat(), -35, -28)
+
+
+def _build_rotations():
+    """Return the whole-cube moves for each of the 24 ways a cube can face.
+
+    Any of the 6 faces can be on top, and each one leaves 4 faces that can be in front:
+
+        On top    Possible fronts
+        White     green, orange, blue, red
+        Yellow    green, orange, blue, red
+        Green     white, orange, yellow, red
+        Blue      white, orange, yellow, red
+        Red       white, green, yellow, blue
+        Orange    white, green, yellow, blue
+
+    That makes 6 * 4 = 24 ways.
+    """
+    rotations = []
+    for bring_to_top in ([], ["x"], ["x2"], ["x'"], ["z"], ["z'"]):     # any of the 6 faces
+        for spin in ([], ["y"], ["y2"], ["y'"]):                        # then any of the 4 sides to the front
+            rotations.append(bring_to_top + spin)
+    return rotations
+
+
+_ROTATIONS = _build_rotations()
+
+
+def rotate_cube(orientation, rotations):
+    """Return the orientation that keeps the picture the same after the cube state is rotated.
+
+    Rotating the state moves every color to a new place. Turning the cube on
+    screen the opposite way cancels that out, so the player sees no jump.
+    """
+    for rotation in rotations:
+        axis, _, degrees = cube.get_turn(rotation)
+        orientation = get_turn_rotation(axis, -degrees) * orientation
+    return orientation
+
+
+def _get_similarity(first, second):
+    """Return how close two orientations are, from 0 (far apart) to 1 (the same)."""
+    return abs(first.dot(second))
+
+
+def find_nearest_rotations(orientation):
+    """Return the whole-cube moves that make the side the player is looking at the new front.
+
+    This picks the side that needs the smallest movement to settle at the home view.
+    The list is empty if the front stays the same.
+    """
+    nearest_rotations = []
+    highest_similarity = 0
+    for rotations in _ROTATIONS:
+        similarity = _get_similarity(rotate_cube(orientation, rotations), HOME)
+        if similarity > highest_similarity:
+            nearest_rotations = rotations
+            highest_similarity = similarity
+    return nearest_rotations
+
+
+def move_toward_home(orientation, fraction):
+    """Return an orientation that is part of the way home. A fraction of 1 goes all the way."""
+    home = HOME
+    if orientation.dot(home) < 0:
+        home = -home  # the same view written another way, which gives the short way around
+    new_orientation = Quat(orientation * (1 - fraction) + home * fraction)
+    new_orientation.normalize()
+
+    if _get_similarity(new_orientation, HOME) > _SETTLED_SIMILARITY:
+        return HOME
+    return new_orientation

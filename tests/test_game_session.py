@@ -102,3 +102,14 @@ def test_rotating_keeps_the_moves_to_redo():
     session.make_move("y")
     session.redo()
     assert session.get_state() == cube.apply_moves(cube.SOLVED_STATE, ["y", "F"])
+
+
+def test_rotating_by_looking_around_renames_but_reports_no_turn():
+    turns = []
+    session = _start(turns)
+    session.make_move("R")
+    session.rotate_cube(["y", "x"])
+    assert len(turns) == 1  # the picture already looks right, so there's nothing to animate
+    assert session.get_state() == cube.apply_moves(cube.SOLVED_STATE, ["R", "y", "x"])
+    session.undo()
+    assert session.get_state() == cube.apply_moves(cube.SOLVED_STATE, ["y", "x"])

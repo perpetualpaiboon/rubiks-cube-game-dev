@@ -35,8 +35,13 @@ def main():
         """Called by the game session every time the cube turns."""
         cube_view.animate_move(move, new_state)
 
+    def on_cube_rotated(rotations):
+        """Called by the cube view when the player has looked around to another side."""
+        session.rotate_cube(rotations)
+        cube_view.show_state(session.get_state())
+
     session = GameSession(on_turn)
-    cube_view = CubeView(session.get_state())
+    cube_view = CubeView(session.get_state(), on_cube_rotated)
     Controls(cube_view, on_move=session.make_move, on_undo=session.undo, on_redo=session.redo)
 
     app.run()

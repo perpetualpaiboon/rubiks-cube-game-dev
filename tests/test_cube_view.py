@@ -17,7 +17,7 @@ def app():
 @pytest.fixture
 def view(app):
     """Return a cube view that shows a solved cube, seen straight from the front."""
-    view = cube_view.CubeView(cube.SOLVED_STATE)
+    view = cube_view.CubeView(cube.SOLVED_STATE, on_cube_rotated=_do_nothing)
     view._root.rotation = (0, 0, 0)
     return view
 
@@ -124,3 +124,18 @@ def test_look_tilts_the_cube_on_screen(view):
     view.look(50, 20)
     expected = orientation.tilt(orientation.HOME, 50, 20)
     assert view._root.quaternion.almost_equal(expected, 0.001)
+
+
+def test_view_settles_only_after_looking_around(app):
+    rotations = []
+    view = cube_view.CubeView(cube.SOLVED_STATE, on_cube_rotated=rotations.extend)
+    view.start_looking()
+    view.look(-90, 0)
+    looking_orientation = view._orientation
+    _run_frames(view, seconds=1)
+    assert view._orientation == looking_orientation
+
+    view.stop_looking()
+    assert rotations == ["y"]  # the right face was pushed to the front
+    _run_frames(view, seconds=2)
+    assert view._orientation == orientation.HOME
