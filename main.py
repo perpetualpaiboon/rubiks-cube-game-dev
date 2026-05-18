@@ -1,8 +1,11 @@
 """Run this file to start the game."""
 
+import argparse
+
 from panda3d.core import AntialiasAttrib, loadPrcFileData
 from ursina import Ursina, camera, window
 
+import cube
 import theme
 from controls import Controls
 from cube_view import CubeView
@@ -11,6 +14,24 @@ from game_session import GameSession
 _WINDOW_SIZE =      (1280, 720)
 _FIELD_OF_VIEW =    23  # in degrees. A smaller angle zooms in, a larger one zooms out.
 _CAMERA_POSITION =  (0, 0, -21.5)
+
+
+def _parse_arguments():
+    """Read the options typed after "python main.py"."""
+    parser = argparse.ArgumentParser(description="Rubik's Cube")
+    parser.add_argument(
+        "--scramble",
+        default="",
+        metavar="MOVES",
+        help="start with these moves already made, for example --scramble \"R U2 F'\"",
+    )
+    arguments = parser.parse_args()
+
+    try:
+        arguments.scramble = cube.parse_moves(arguments.scramble)
+    except ValueError as error:
+        parser.error(str(error))  # shows the message and stops the program
+    return arguments
 
 
 def _open_window():
@@ -29,6 +50,7 @@ def _open_window():
 
 def main():
     """Start the game: open the window, build every part, and connect them."""
+    arguments = _parse_arguments()
     app = _open_window()
 
     def on_turn(move, new_state):
@@ -40,7 +62,7 @@ def main():
         session.rotate_cube(rotations)
         cube_view.show_state(session.get_state())
 
-    session = GameSession(on_turn)
+    session = GameSession(on_turn, arguments.scramble)
     cube_view = CubeView(session.get_state(), on_cube_rotated)
     Controls(
         cube_view,

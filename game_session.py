@@ -35,10 +35,13 @@ def create_scramble():
 class GameSession:
     """Remembers the cube's current state, and updates it when the player makes a move."""
 
-    def __init__(self, on_turn):
-        """Start with a solved cube. on_turn is called with (move, new state) every time the cube turns."""
+    def __init__(self, on_turn, scramble=()):
+        """Start with a solved cube, or a scrambled one if moves are given.
+
+        on_turn is called with (move, new state) every time the cube turns.
+        """
         self._on_turn = on_turn
-        self._state = cube.SOLVED_STATE
+        self._state = cube.apply_moves(cube.SOLVED_STATE, scramble)
         self._undo_moves = []  # the moves that can be undone, newest last
         self._redo_moves = []  # the moves that were undone, newest last
 

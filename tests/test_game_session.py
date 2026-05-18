@@ -6,12 +6,12 @@ import cube
 from game_session import GameSession, create_scramble
 
 
-def _start(turns):
+def _start(turns, scramble=()):
     """Return a new session that adds every turn to the given list."""
     def on_turn(move, new_state):
         turns.append((move, new_state))
 
-    return GameSession(on_turn)
+    return GameSession(on_turn, scramble)
 
 
 def test_game_starts_with_a_solved_cube():
@@ -19,6 +19,17 @@ def test_game_starts_with_a_solved_cube():
     session = _start(turns)
     assert session.get_state() == cube.SOLVED_STATE
     assert turns == []
+
+
+def test_game_can_start_with_a_chosen_scramble():
+    turns = []
+    session = _start(turns, scramble=["R", "U2"])
+    scrambled_state = cube.apply_moves(cube.SOLVED_STATE, ["R", "U2"])
+    assert session.get_state() == scrambled_state
+    assert turns == []  # the cube is already scrambled when the window opens
+
+    session.undo()
+    assert session.get_state() == scrambled_state
 
 
 def test_every_move_starts_from_the_last_state():
