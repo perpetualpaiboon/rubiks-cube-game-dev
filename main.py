@@ -42,7 +42,13 @@ def main():
 
     session = GameSession(on_turn)
     cube_view = CubeView(session.get_state(), on_cube_rotated)
-    Controls(cube_view, on_move=session.make_move, on_undo=session.undo, on_redo=session.redo)
+    Controls(
+        cube_view,
+        on_move=        session.make_move,
+        on_undo=        session.undo,
+        on_redo=        session.redo,
+        on_scramble=    session.scramble,
+    )
 
     app.run()
 

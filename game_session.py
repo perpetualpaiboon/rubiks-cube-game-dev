@@ -1,6 +1,35 @@
 """Keeps track of the game while it's being played."""
 
+import random
+
 import cube
+
+_SCRAMBLE_LENGTH = 20
+_OPPOSITE_FACES = {"U": "D", "D": "U", "R": "L", "L": "R", "F": "B", "B": "F"}
+
+
+def create_scramble():
+    """Return a list of random moves that mixes up the cube.
+
+    It never picks a move that adds nothing new:
+
+        R R      Not allowed. It's just R2
+        R L R    Not allowed. It's just R2 L, because L doesn't touch the right face
+        R U R    Allowed, because U brings new pieces to the right face
+    """
+    moves = []
+    blocked_faces = []  # turning one of these next would add nothing new
+    while len(moves) < _SCRAMBLE_LENGTH:
+        face = random.choice(list(_OPPOSITE_FACES))
+        if face in blocked_faces:
+            continue  # pick again
+        moves.append(face + random.choice(["", "'", "2"]))
+
+        if _OPPOSITE_FACES[face] in blocked_faces:
+            blocked_faces.append(face)  # after R L, both R and L are blocked
+        else:
+            blocked_faces = [face]      # after R U, only U is blocked
+    return moves
 
 
 class GameSession:
@@ -36,6 +65,13 @@ class GameSession:
             self._state = cube.apply_move(self._state, rotation)
             self._undo_moves = [cube.rename_move(move, rotation) for move in self._undo_moves]
             self._redo_moves = [cube.rename_move(move, rotation) for move in self._redo_moves]
+
+    def scramble(self):
+        """Mix up the cube with random moves. The scramble can't be undone."""
+        self._undo_moves.clear()
+        self._redo_moves.clear()
+        for move in create_scramble():
+            self._turn(move)
 
     def undo(self):
         """Take back the last layer turn, if there is one."""

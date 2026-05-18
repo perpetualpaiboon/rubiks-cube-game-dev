@@ -3,7 +3,7 @@
 import random
 
 import cube
-from game_session import GameSession
+from game_session import GameSession, create_scramble
 
 
 def _start(turns):
@@ -113,3 +113,35 @@ def test_rotating_by_looking_around_renames_but_reports_no_turn():
     assert session.get_state() == cube.apply_moves(cube.SOLVED_STATE, ["R", "y", "x"])
     session.undo()
     assert session.get_state() == cube.apply_moves(cube.SOLVED_STATE, ["y", "x"])
+
+
+def test_scrambles_have_no_wasted_moves():
+    for _ in range(300):
+        faces = [move[0] for move in create_scramble()]
+        assert len(faces) == 20
+        for first, second in zip(faces, faces[1:]):
+            assert first != second
+        for first, second, third in zip(faces, faces[1:], faces[2:]):
+            assert not (first == third and {first, second} in ({"U", "D"}, {"R", "L"}, {"F", "B"}))
+
+
+def test_scramble_reports_every_turn():
+    turns = []
+    session = _start(turns)
+    session.scramble()
+    assert len(turns) == 20
+    state = cube.SOLVED_STATE
+    for move, reported_state in turns:
+        state = cube.apply_move(state, move)
+        assert reported_state == state
+    assert session.get_state() == state
+
+
+def test_undo_cannot_go_past_the_scramble():
+    session = _start([])
+    session.make_move("R")
+    session.scramble()
+    scrambled_state = session.get_state()
+    session.undo()
+    session.redo()
+    assert session.get_state() == scrambled_state
