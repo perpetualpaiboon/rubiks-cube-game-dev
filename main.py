@@ -9,6 +9,7 @@ import cube
 import theme
 from controls import Controls
 from cube_view import CubeView
+from game_screen import GameScreen
 from game_session import GameSession
 
 _WINDOW_SIZE =      (1280, 720)
@@ -64,6 +65,7 @@ def main():
 
     session = GameSession(on_turn, arguments.scramble)
     cube_view = CubeView(session.get_state(), on_cube_rotated)
+    GameScreen(session)
     Controls(
         cube_view,
         on_move=        session.make_move,
