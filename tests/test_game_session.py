@@ -3,7 +3,20 @@
 import random
 
 import cube
+import game_session
 from game_session import GameSession, create_scramble
+
+
+class _FakeClock:
+    """A clock that only moves when a test tells it to."""
+
+    def __init__(self):
+        """Start at any time. Only the difference between two times matters."""
+        self.now = 100
+
+    def get_time(self):
+        """Return the current time in seconds."""
+        return self.now
 
 
 def _start(turns, scramble=()):
@@ -156,3 +169,63 @@ def test_undo_cannot_go_past_the_scramble():
     session.undo()
     session.redo()
     assert session.get_state() == scrambled_state
+
+
+def _start_timed(clock, scramble):
+    """Return a new session that starts scrambled and uses the given clock."""
+    def on_turn(move, new_state):
+        """Nothing is shown in these tests."""
+
+    return GameSession(on_turn, scramble, clock.get_time)
+
+
+def test_solving_a_scramble_goes_through_every_status():
+    clock = _FakeClock()
+    session = _start_timed(clock, scramble=["R", "U"])
+    assert session.get_status() == game_session.SCRAMBLED
+
+    clock.now += 50  # 50 seconds pass before the first turn, and the timer must not count them
+    assert session.get_elapsed_seconds() == 0
+    session.make_move("U'")
+    assert session.get_status() == game_session.SOLVING
+
+    clock.now += 7.5
+    assert session.get_elapsed_seconds() == 7.5
+    session.make_move("R'")
+    assert session.get_status() == game_session.SOLVED
+
+    clock.now += 100  # the final time doesn't change any more
+    assert session.get_elapsed_seconds() == 7.5
+
+
+def test_free_play_never_becomes_a_solve():
+    session = _start([])
+    session.make_move("R")
+    session.make_move("R'")
+    assert session.get_status() == game_session.FREE_PLAY
+
+
+def test_rotating_does_not_start_the_timer():
+    session = _start([], scramble=["R"])
+    session.make_move("y")
+    session.rotate_cube(["x"])
+    assert session.get_status() == game_session.SCRAMBLED
+
+
+def test_turning_after_solving_returns_to_free_play():
+    session = _start([], scramble=["R"])
+    session.make_move("R'")
+    session.make_move("y")
+    assert session.get_status() == game_session.SOLVED
+    session.make_move("U")
+    assert session.get_status() == game_session.FREE_PLAY
+
+
+def test_scrambling_again_gets_ready_for_a_new_solve():
+    clock = _FakeClock()
+    session = _start_timed(clock, scramble=["R"])
+    session.make_move("U")
+    clock.now += 5
+    session.scramble()
+    assert session.get_status() == game_session.SCRAMBLED
+    assert session.get_elapsed_seconds() == 0

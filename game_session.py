@@ -1,8 +1,22 @@
-"""Keeps track of the game while it's being played."""
+"""
+Keeps track of the game while it's being played.
+
+A game goes through these statuses:
+    FREE_PLAY   Turning the cube without a timer
+    SCRAMBLED   Ready to solve. The timer starts on the first turn
+    SOLVING     The timer is running
+    SOLVED      The timer has stopped
+"""
 
 import random
+import time
 
 import cube
+
+FREE_PLAY = "free_play"
+SCRAMBLED = "scrambled"
+SOLVING =   "solving"
+SOLVED =    "solved"
 
 _SCRAMBLE_LENGTH = 20
 _OPPOSITE_FACES = {"U": "D", "D": "U", "R": "L", "L": "R", "F": "B", "B": "F"}
@@ -33,21 +47,42 @@ def create_scramble():
 
 
 class GameSession:
-    """Remembers the cube's current state, and updates it when the player makes a move."""
+    """Remembers the cube's current state, updates it when the player makes a move, and times each solve."""
 
-    def __init__(self, on_turn, scramble=()):
+    def __init__(self, on_turn, scramble=(), get_time=time.perf_counter):
         """Start with a solved cube, or a scrambled one if moves are given.
 
         on_turn is called with (move, new state) every time the cube turns.
+        get_time returns the current time in seconds. Tests replace it with a clock they control.
         """
         self._on_turn = on_turn
         self._state = cube.apply_moves(cube.SOLVED_STATE, scramble)
         self._undo_moves = []  # the moves that can be undone, newest last
         self._redo_moves = []  # the moves that were undone, newest last
 
+        self._get_time = get_time
+        self._started_at = None         # when the timer started
+        self._finished_seconds = None   # how long the last solve took
+        if cube.is_solved(self._state):
+            self._status = FREE_PLAY
+        else:
+            self._status = SCRAMBLED
+
     def get_state(self):
         """Return the current cube state."""
         return self._state
+
+    def get_status(self):
+        """Return the game's status: FREE_PLAY, SCRAMBLED, SOLVING, or SOLVED."""
+        return self._status
+
+    def get_elapsed_seconds(self):
+        """Return how long this solve has taken so far, or its final time once solved."""
+        if self._status == SOLVING:
+            return self._get_time() - self._started_at
+        if self._status == SOLVED:
+            return self._finished_seconds
+        return 0
 
     def make_move(self, move):
         """Make a move chosen by the player. Moves that were undone can't be redone after this."""
@@ -73,8 +108,10 @@ class GameSession:
         """Mix up the cube with random moves. The scramble can't be undone."""
         self._undo_moves.clear()
         self._redo_moves.clear()
+        self._status = SCRAMBLED
         for move in create_scramble():
-            self._turn(move)
+            self._state = cube.apply_move(self._state, move)
+            self._on_turn(move, self._state)
 
     def undo(self):
         """Take back the last layer turn, if there is one."""
@@ -91,6 +128,15 @@ class GameSession:
             self._turn(move)
 
     def _turn(self, move):
-        """Update the state, and report the turn so it can be shown."""
+        """Turn a layer, and start or stop the timer if needed."""
+        if self._status == SCRAMBLED:
+            self._status = SOLVING
+            self._started_at = self._get_time()
+        elif self._status == SOLVED:
+            self._status = FREE_PLAY
+
         self._state = cube.apply_move(self._state, move)
+        if self._status == SOLVING and cube.is_solved(self._state):
+            self._status = SOLVED
+            self._finished_seconds = self._get_time() - self._started_at
         self._on_turn(move, self._state)
