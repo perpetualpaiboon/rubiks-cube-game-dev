@@ -24,6 +24,13 @@ def format_time(seconds, decimals=2):
     return f"{minutes}:{whole_seconds:02}.{fraction:0{decimals}}"
 
 
+def format_move_count(count):
+    """Turn a number of moves into text, for example 12 into "12 moves"."""
+    if count == 1:
+        return "1 move"
+    return f"{count} moves"
+
+
 class GameScreen:
     """The text around the cube. It asks the game session what to show."""
 
@@ -61,9 +68,11 @@ class GameScreen:
             return "Scramble the cube to start a solve"
         if status == game_session.SCRAMBLED:
             return "The timer starts on your first turn"
+
+        count_text = format_move_count(self._session.get_move_count())
         if status == game_session.SOLVED:
-            return "Solved!"
-        return ""
+            return f"Solved in {count_text}"
+        return count_text
 
     def _show_time(self, time_text):
         """Show the time in the middle of the window, with big minutes and seconds and small decimals."""

@@ -1,8 +1,8 @@
-"""Tests for the time shown by game_screen.py."""
+"""Tests for the text shown by game_screen.py."""
 
 import pytest
 
-from game_screen import format_time
+from game_screen import format_move_count, format_time
 
 
 @pytest.mark.parametrize("seconds, decimals, expected", [
@@ -14,3 +14,9 @@ from game_screen import format_time
 ])
 def test_format_time(seconds, decimals, expected):
     assert format_time(seconds, decimals) == expected
+
+
+def test_format_move_count():
+    assert format_move_count(0) == "0 moves"
+    assert format_move_count(1) == "1 move"
+    assert format_move_count(12) == "12 moves"

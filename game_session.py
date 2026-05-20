@@ -63,6 +63,7 @@ class GameSession:
         self._get_time = get_time
         self._started_at = None         # when the timer started
         self._finished_seconds = None   # how long the last solve took
+        self._move_count = 0            # how many turns the player has made in this solve
         if cube.is_solved(self._state):
             self._status = FREE_PLAY
         else:
@@ -83,6 +84,10 @@ class GameSession:
         if self._status == SOLVED:
             return self._finished_seconds
         return 0
+
+    def get_move_count(self):
+        """Return how many turns the player has made in this solve. Undo and redo count too."""
+        return self._move_count
 
     def make_move(self, move):
         """Make a move chosen by the player. Moves that were undone can't be redone after this."""
@@ -109,6 +114,7 @@ class GameSession:
         self._undo_moves.clear()
         self._redo_moves.clear()
         self._status = SCRAMBLED
+        self._move_count = 0
         for move in create_scramble():
             self._state = cube.apply_move(self._state, move)
             self._on_turn(move, self._state)
@@ -128,7 +134,7 @@ class GameSession:
             self._turn(move)
 
     def _turn(self, move):
-        """Turn a layer, and start or stop the timer if needed."""
+        """Turn a layer and count it. Start or stop the timer if needed."""
         if self._status == SCRAMBLED:
             self._status = SOLVING
             self._started_at = self._get_time()
@@ -136,7 +142,9 @@ class GameSession:
             self._status = FREE_PLAY
 
         self._state = cube.apply_move(self._state, move)
-        if self._status == SOLVING and cube.is_solved(self._state):
-            self._status = SOLVED
-            self._finished_seconds = self._get_time() - self._started_at
+        if self._status == SOLVING:
+            self._move_count += 1
+            if cube.is_solved(self._state):
+                self._status = SOLVED
+                self._finished_seconds = self._get_time() - self._started_at
         self._on_turn(move, self._state)

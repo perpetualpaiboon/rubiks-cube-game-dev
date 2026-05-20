@@ -229,3 +229,28 @@ def test_scrambling_again_gets_ready_for_a_new_solve():
     session.scramble()
     assert session.get_status() == game_session.SCRAMBLED
     assert session.get_elapsed_seconds() == 0
+
+
+def test_only_layer_turns_during_a_solve_are_counted():
+    session = _start([], scramble=["R"])
+    session.make_move("y")  # rotating the cube isn't a turn
+    assert session.get_move_count() == 0
+
+    session.make_move("U")
+    session.undo()
+    session.redo()
+    session.undo()
+    assert session.get_move_count() == 4
+
+    session.make_move("F'")  # the R layer is at the front after y, so this solves the cube
+    assert session.get_status() == game_session.SOLVED
+    assert session.get_move_count() == 5
+
+    session.scramble()
+    assert session.get_move_count() == 0
+
+
+def test_free_play_does_not_count_moves():
+    session = _start([])
+    session.make_move("R")
+    assert session.get_move_count() == 0
