@@ -64,6 +64,7 @@ class GameSession:
         self._started_at = None         # when the timer started
         self._finished_seconds = None   # how long the last solve took
         self._move_count = 0            # how many turns the player has made in this solve
+        self._unconfirmed_request = None  # "scramble" or "reset" while waiting for the player to confirm it
         if cube.is_solved(self._state):
             self._status = FREE_PLAY
         else:
@@ -89,6 +90,10 @@ class GameSession:
         """Return how many turns the player has made in this solve. Undo and redo count too."""
         return self._move_count
 
+    def get_unconfirmed_request(self):
+        """Return "scramble" or "reset" while waiting for the player to confirm it, or None."""
+        return self._unconfirmed_request
+
     def make_move(self, move):
         """Make a move chosen by the player. Moves that were undone can't be redone after this."""
         if cube.is_rotation(move):
@@ -104,10 +109,32 @@ class GameSession:
 
         The moves to undo and redo get new names, so they still turn the same pieces.
         """
+        self._unconfirmed_request = None
         for rotation in rotations:
             self._state = cube.apply_move(self._state, rotation)
             self._undo_moves = [cube.rename_move(move, rotation) for move in self._undo_moves]
             self._redo_moves = [cube.rename_move(move, rotation) for move in self._redo_moves]
+
+    def request_scramble(self):
+        """Scramble the cube. During a solve, only do it if the player has just confirmed it."""
+        if self._needs_confirming("scramble"):
+            self._unconfirmed_request = "scramble"
+        else:
+            self.scramble()
+
+    def request_reset(self):
+        """Go back to a solved cube. During a solve, only do it if the player has just confirmed it."""
+        if self._needs_confirming("reset"):
+            self._unconfirmed_request = "reset"
+        else:
+            self.reset()
+
+    def _needs_confirming(self, request):
+        """Return True if the player must confirm first, so a solve isn't lost by accident.
+
+        Requesting the same thing a second time confirms it.
+        """
+        return self._status == SOLVING and self._unconfirmed_request != request
 
     def scramble(self):
         """Mix up the cube with random moves. The scramble can't be undone."""
@@ -128,6 +155,7 @@ class GameSession:
         """        
         self._status = status
         self._move_count = 0
+        self._unconfirmed_request = None
         self._undo_moves.clear()
         self._redo_moves.clear()
 
@@ -147,6 +175,7 @@ class GameSession:
 
     def _turn(self, move):
         """Turn a layer and count it. Start or stop the timer if needed."""
+        self._unconfirmed_request = None  # the player went on solving instead
         if self._status == SCRAMBLED:
             self._status = SOLVING
             self._started_at = self._get_time()

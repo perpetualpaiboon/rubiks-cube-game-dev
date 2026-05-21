@@ -2,6 +2,8 @@
 
 import random
 
+import pytest
+
 import cube
 import game_session
 from game_session import GameSession, create_scramble
@@ -274,3 +276,52 @@ def test_reset_forgets_everything_about_the_solve():
     session.undo()
     session.redo()
     assert session.get_state() == cube.SOLVED_STATE
+
+
+def test_scramble_during_a_solve_needs_confirming():
+    session = _start([], scramble=["R", "U"])
+    session.make_move("F")
+    solving_state = session.get_state()
+
+    session.request_scramble()
+    assert session.get_unconfirmed_request() == "scramble"
+    assert session.get_state() == solving_state
+    assert session.get_status() == game_session.SOLVING
+
+    session.request_scramble()
+    assert session.get_unconfirmed_request() is None
+    assert session.get_status() == game_session.SCRAMBLED
+
+
+def test_reset_during_a_solve_needs_confirming():
+    session = _start([], scramble=["R", "U"])
+    session.make_move("F")
+    session.request_scramble()
+    session.request_reset()  # asking for something else isn't a confirmation
+    assert session.get_unconfirmed_request() == "reset"
+    assert session.get_status() == game_session.SOLVING
+
+    session.request_reset()
+    assert session.get_unconfirmed_request() is None
+    assert session.get_state() == cube.SOLVED_STATE
+
+
+@pytest.mark.parametrize("move", ["F", "y"])
+def test_playing_on_cancels_the_request(move):
+    session = _start([], scramble=["R", "U"])
+    session.make_move("L")
+    session.request_reset()
+    session.make_move(move)
+    assert session.get_unconfirmed_request() is None
+    session.request_reset()
+    assert session.get_status() == game_session.SOLVING
+
+
+def test_only_a_running_solve_needs_confirming():
+    session = _start([])
+    session.request_scramble()
+    assert session.get_status() == game_session.SCRAMBLED
+    session.request_scramble()
+    assert session.get_unconfirmed_request() is None
+    session.request_reset()
+    assert session.get_status() == game_session.FREE_PLAY

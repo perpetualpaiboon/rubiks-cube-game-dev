@@ -63,10 +63,11 @@ def main():
         session.rotate_cube(rotations)
         cube_view.show_state(session.get_state())
 
-    def reset():
-        """Go back to a solved cube. There's no turn to animate, so show it right away."""
-        session.reset()
-        cube_view.show_state(session.get_state())
+    def request_reset():
+        """Go back to a solved cube, unless the player still has to confirm it."""
+        session.request_reset()
+        if session.get_unconfirmed_request() is None:
+            cube_view.show_state(session.get_state())  # there's no turn to animate, so show it right away
 
     session = GameSession(on_turn, arguments.scramble)
     cube_view = CubeView(session.get_state(), on_cube_rotated)
@@ -76,8 +77,8 @@ def main():
         on_move=        session.make_move,
         on_undo=        session.undo,
         on_redo=        session.redo,
-        on_scramble=    session.scramble,
-        on_reset=       reset,
+        on_scramble=    session.request_scramble,
+        on_reset=       request_reset,
     )
 
     app.run()

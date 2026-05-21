@@ -64,6 +64,12 @@ class GameScreen:
 
     def _get_status_line(self, status):
         """Return the message to show under the timer."""
+        request = self._session.get_unconfirmed_request()
+        if request == "scramble":
+            return "Give up this solve? Press Space again to scramble"
+        if request == "reset":
+            return "Give up this solve? Press Backspace again to reset"
+
         if status == game_session.FREE_PLAY:
             return "Scramble the cube to start a solve"
         if status == game_session.SCRAMBLED:
