@@ -48,13 +48,14 @@ def _get_mouse_position():
 class Controls:
     """Listens to the keyboard and mouse, and passes on what the player wants to do."""
 
-    def __init__(self, cube_view, on_move, on_undo, on_redo, on_scramble):
+    def __init__(self, cube_view, on_move, on_undo, on_redo, on_scramble, on_reset):
         """Start listening for input, and remember the function to call for each action."""
         self._cube_view = cube_view
         self._on_move = on_move
         self._on_undo = on_undo
         self._on_redo = on_redo
         self._on_scramble = on_scramble
+        self._on_reset = on_reset
         self._held_button = None    # the mouse button being held to look around
         self._last_position = None  # where the mouse was the last time the cube was tilted
         self._entity = Entity(input=self._handle_input, update=self._update)
@@ -70,6 +71,9 @@ class Controls:
         elif key == "space":
             self._stop_looking()
             self._on_scramble()
+        elif key == "backspace":
+            self._stop_looking()
+            self._on_reset()
         else:
             move = get_move(key, held_keys["shift"], held_keys["w"])
             if move is not None:

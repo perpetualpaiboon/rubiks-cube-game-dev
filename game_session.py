@@ -111,13 +111,25 @@ class GameSession:
 
     def scramble(self):
         """Mix up the cube with random moves. The scramble can't be undone."""
-        self._undo_moves.clear()
-        self._redo_moves.clear()
-        self._status = SCRAMBLED
-        self._move_count = 0
+        self._start_over(SCRAMBLED)
         for move in create_scramble():
             self._state = cube.apply_move(self._state, move)
             self._on_turn(move, self._state)
+
+    def reset(self):
+        """Go back to a solved cube in free play. This can't be undone."""
+        self._start_over(FREE_PLAY)
+        self._state = cube.SOLVED_STATE
+
+    def _start_over(self, status):
+        """Set the move count to 0, and empty the lists of moves to undo and redo.
+
+        status is the one the game starts again with: SCRAMBLED or FREE_PLAY.
+        """        
+        self._status = status
+        self._move_count = 0
+        self._undo_moves.clear()
+        self._redo_moves.clear()
 
     def undo(self):
         """Take back the last layer turn, if there is one."""

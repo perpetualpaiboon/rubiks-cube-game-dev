@@ -254,3 +254,23 @@ def test_free_play_does_not_count_moves():
     session = _start([])
     session.make_move("R")
     assert session.get_move_count() == 0
+
+
+def test_reset_forgets_everything_about_the_solve():
+    clock = _FakeClock()
+    session = _start_timed(clock, scramble=["R", "U"])
+    session.make_move("F")
+    session.make_move("y")
+    session.make_move("L")
+    session.undo()
+    clock.now += 5
+    session.reset()
+
+    assert session.get_state() == cube.SOLVED_STATE
+    assert session.get_status() == game_session.FREE_PLAY
+    assert session.get_elapsed_seconds() == 0
+    assert session.get_move_count() == 0
+
+    session.undo()
+    session.redo()
+    assert session.get_state() == cube.SOLVED_STATE

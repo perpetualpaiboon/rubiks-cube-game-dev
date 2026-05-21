@@ -63,6 +63,11 @@ def main():
         session.rotate_cube(rotations)
         cube_view.show_state(session.get_state())
 
+    def reset():
+        """Go back to a solved cube. There's no turn to animate, so show it right away."""
+        session.reset()
+        cube_view.show_state(session.get_state())
+
     session = GameSession(on_turn, arguments.scramble)
     cube_view = CubeView(session.get_state(), on_cube_rotated)
     GameScreen(session)
@@ -72,6 +77,7 @@ def main():
         on_undo=        session.undo,
         on_redo=        session.redo,
         on_scramble=    session.scramble,
+        on_reset=       reset,
     )
 
     app.run()
