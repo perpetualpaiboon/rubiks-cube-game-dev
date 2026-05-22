@@ -1,6 +1,6 @@
-"""Shows the timer and the messages around the 3D cube."""
+"""Shows the timer, the messages, and the best time around the 3D cube."""
 
-from ursina import Entity, Text, camera
+from ursina import Entity, Text, camera, window
 
 import game_session
 import theme
@@ -13,6 +13,12 @@ _TIMER_SCALE =      4
 _DECIMALS_Y =       0.41  # a little lower than the timer, so the bottoms of the digits line up
 _DECIMALS_SCALE =   2.4
 _STATUS_Y =         0.348
+_BEST_LABEL_Y =     0.455
+_BEST_LABEL_SCALE = 0.8
+_BEST_TIME_Y =      0.417
+_BEST_TIME_SCALE =  1.4
+
+_EDGE_MARGIN = 0.03  # the space between the best time and the right edge of the window
 
 
 def format_time(seconds, decimals=2):
@@ -42,14 +48,28 @@ class GameScreen:
         self._decimals_text = self._create_text(y=_DECIMALS_Y, origin=(-0.5, 0), scale=_DECIMALS_SCALE)
         self._status_text = self._create_text(y=_STATUS_Y, origin=(0, 0), color=theme.DIM_COLOR)
 
+        self._best_label = self._create_text(
+            y=_BEST_LABEL_Y, origin=(0.5, 0), scale=_BEST_LABEL_SCALE, color=theme.DIM_COLOR,
+        )
+        self._best_time_text = self._create_text(y=_BEST_TIME_Y, origin=(0.5, 0), scale=_BEST_TIME_SCALE)
+        self._is_new_best = False
+
     def _create_text(self, **options):
-        """Create a text that has no words yet. _update() fills them in.
+        """Create a text that has no words yet. They are filled in later.
 
         origin says how the text lines up with its position:
             (0, 0)       The text is centered on it
             (-0.5, 0)    The text starts there and goes to the right
+            (0.5, 0)     The text ends there
         """
         return Text(text="", parent=self._root, **options)
+
+    def show_best_time(self, best_times, is_new_best=False):
+        """Show the fastest time in the corner. A new best also changes the message after the solve."""
+        if best_times:
+            self._best_label.text = "Best"
+            self._best_time_text.text = format_time(best_times[0]["seconds"])
+        self._is_new_best = is_new_best
 
     def _update(self):
         """Called by Ursina each time it draws the screen. Shows the current time and status."""
@@ -61,6 +81,10 @@ class GameScreen:
         self._show_time(format_time(self._session.get_elapsed_seconds(), decimals))
         self._color_time(status)
         self._set_text(self._status_text, self._get_status_line(status))
+
+        # The player can resize the window, so keep following its right edge
+        self._best_label.x = window.right.x - _EDGE_MARGIN
+        self._best_time_text.x = window.right.x - _EDGE_MARGIN
 
     def _get_status_line(self, status):
         """Return the message to show under the timer."""
@@ -76,6 +100,8 @@ class GameScreen:
             return "The timer starts on your first turn"
 
         count_text = format_move_count(self._session.get_move_count())
+        if status == game_session.SOLVED and self._is_new_best:
+            return f"New best time! {count_text}"
         if status == game_session.SOLVED:
             return f"Solved in {count_text}"
         return count_text

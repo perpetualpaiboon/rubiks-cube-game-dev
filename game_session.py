@@ -49,13 +49,16 @@ def create_scramble():
 class GameSession:
     """Remembers the cube's current state, updates it when the player makes a move, and times each solve."""
 
-    def __init__(self, on_turn, scramble=(), get_time=time.perf_counter):
+    def __init__(self, on_turn, on_solved, scramble=(), get_time=time.perf_counter):
         """Start with a solved cube, or a scrambled one if moves are given.
 
         on_turn is called with (move, new state) every time the cube turns.
+        on_solved is called with (seconds, move count) after the player solves a random scramble.
+        A scramble given here doesn't count, because the player could have picked an easy one.
         get_time returns the current time in seconds. Tests replace it with a clock they control.
         """
         self._on_turn = on_turn
+        self._on_solved = on_solved
         self._state = cube.apply_moves(cube.SOLVED_STATE, scramble)
         self._undo_moves = []  # the moves that can be undone, newest last
         self._redo_moves = []  # the moves that were undone, newest last
@@ -65,6 +68,7 @@ class GameSession:
         self._finished_seconds = None   # how long the last solve took
         self._move_count = 0            # how many turns the player has made in this solve
         self._unconfirmed_request = None  # "scramble" or "reset" while waiting for the player to confirm it
+        self._is_random_scramble = False
         if cube.is_solved(self._state):
             self._status = FREE_PLAY
         else:
@@ -139,6 +143,7 @@ class GameSession:
     def scramble(self):
         """Mix up the cube with random moves. The scramble can't be undone."""
         self._start_over(SCRAMBLED)
+        self._is_random_scramble = True
         for move in create_scramble():
             self._state = cube.apply_move(self._state, move)
             self._on_turn(move, self._state)
@@ -188,4 +193,6 @@ class GameSession:
             if cube.is_solved(self._state):
                 self._status = SOLVED
                 self._finished_seconds = self._get_time() - self._started_at
+                if self._is_random_scramble:
+                    self._on_solved(self._finished_seconds, self._move_count)
         self._on_turn(move, self._state)

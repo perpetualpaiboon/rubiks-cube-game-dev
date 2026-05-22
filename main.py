@@ -5,6 +5,7 @@ import argparse
 from panda3d.core import AntialiasAttrib, loadPrcFileData
 from ursina import Ursina, camera, window
 
+import best_times_store
 import cube
 import theme
 from controls import Controls
@@ -63,15 +64,27 @@ def main():
         session.rotate_cube(rotations)
         cube_view.show_state(session.get_state())
 
+    def on_solved(seconds, move_count):
+        """Called by the game session when the player solves a random scramble. Saves and shows the time."""
+        old_times = best_times_store.load()
+        best_times = best_times_store.add_time(old_times, seconds, move_count)
+        try:
+            best_times_store.save(best_times)
+        except OSError as error:  # for example, the disk is full
+            print(f"Could not save the best times: {error}")
+        is_new_best = not old_times or seconds < old_times[0]["seconds"]
+        game_screen.show_best_time(best_times, is_new_best)
+
     def request_reset():
         """Go back to a solved cube, unless the player still has to confirm it."""
         session.request_reset()
         if session.get_unconfirmed_request() is None:
             cube_view.show_state(session.get_state())  # there's no turn to animate, so show it right away
 
-    session = GameSession(on_turn, arguments.scramble)
+    session = GameSession(on_turn, on_solved, arguments.scramble)
     cube_view = CubeView(session.get_state(), on_cube_rotated)
-    GameScreen(session)
+    game_screen = GameScreen(session)
+    game_screen.show_best_time(best_times_store.load())
     Controls(
         cube_view,
         on_move=        session.make_move,

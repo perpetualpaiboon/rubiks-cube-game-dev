@@ -21,12 +21,16 @@ class _FakeClock:
         return self.now
 
 
+def _do_nothing(*arguments):
+    """Take the place of a function that a test doesn't need."""
+
+
 def _start(turns, scramble=()):
     """Return a new session that adds every turn to the given list."""
     def on_turn(move, new_state):
         turns.append((move, new_state))
 
-    return GameSession(on_turn, scramble)
+    return GameSession(on_turn, _do_nothing, scramble)
 
 
 def test_game_starts_with_a_solved_cube():
@@ -175,10 +179,7 @@ def test_undo_cannot_go_past_the_scramble():
 
 def _start_timed(clock, scramble):
     """Return a new session that starts scrambled and uses the given clock."""
-    def on_turn(move, new_state):
-        """Nothing is shown in these tests."""
-
-    return GameSession(on_turn, scramble, clock.get_time)
+    return GameSession(_do_nothing, _do_nothing, scramble, clock.get_time)
 
 
 def test_solving_a_scramble_goes_through_every_status():
@@ -325,3 +326,27 @@ def test_only_a_running_solve_needs_confirming():
     assert session.get_unconfirmed_request() is None
     session.request_reset()
     assert session.get_status() == game_session.FREE_PLAY
+
+
+def test_solving_a_random_scramble_is_reported():
+    clock = _FakeClock()
+    turns = []
+    solves = []
+
+    def on_turn(move, new_state):
+        turns.append(move)
+
+    def on_solved(seconds, move_count):
+        solves.append((seconds, move_count))
+
+    session = GameSession(on_turn, on_solved, ["R"], clock.get_time)
+    session.make_move("R'")
+    assert solves == []  # the player chose this scramble, so it doesn't count
+
+    turns.clear()
+    session.scramble()
+    scramble_moves = list(turns)
+    for move in reversed(scramble_moves):  # solve it by undoing the scramble
+        session.make_move(cube.invert_move(move))
+        clock.now += 1
+    assert solves == [(19, 20)]  # 20 moves, with 19 pauses of a second between them
