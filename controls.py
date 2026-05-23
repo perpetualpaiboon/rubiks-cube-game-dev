@@ -1,6 +1,6 @@
 """Turns keyboard and mouse input into moves, looking around, and other actions."""
 
-from ursina import Entity, application, held_keys, mouse
+from ursina import Button, Entity, application, held_keys, mouse
 
 import cube
 
@@ -94,6 +94,8 @@ class Controls:
         position = _get_mouse_position()
         if self._held_button is not None or position is None:
             return
+        if isinstance(mouse.hovered_entity, Button):
+            return  # the player is clicking a button on screen, not dragging the cube
         self._held_button = button
         self._last_position = position
         self._cube_view.start_looking()

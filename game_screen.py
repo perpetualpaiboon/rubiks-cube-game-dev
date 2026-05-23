@@ -1,9 +1,10 @@
-"""Shows the timer, the messages, and the best time around the 3D cube."""
+"""Shows the timer, the messages, the best time, and the buttons around the 3D cube."""
 
 from ursina import Entity, Text, camera, window
 
 import game_session
 import theme
+from key_button import KeyButton
 
 # Where each text goes, and how big it is:
 #     _Y        How high it is: 0.5 is the top of the window, 0 is the middle, and -0.5 is the bottom
@@ -19,6 +20,8 @@ _BEST_TIME_Y =      0.417
 _BEST_TIME_SCALE =  1.4
 
 _EDGE_MARGIN = 0.03  # the space between the best time and the right edge of the window
+_BUTTONS_Y = -0.45
+_BUTTON_GAP = 0.02
 
 
 def format_time(seconds, decimals=2):
@@ -38,10 +41,10 @@ def format_move_count(count):
 
 
 class GameScreen:
-    """The text around the cube. It asks the game session what to show."""
+    """The text and buttons around the cube. It asks the game session what to show."""
 
-    def __init__(self, session):
-        """Create the texts. Ursina then calls _update() to keep them up to date."""
+    def __init__(self, session, on_scramble, on_reset, on_undo, on_redo):
+        """Create the texts and buttons. Ursina then calls _update() to keep the texts up to date."""
         self._session = session
         self._root = Entity(parent=camera.ui, update=self._update)
         self._timer_text = self._create_text(y=_TIMER_Y, origin=(-0.5, 0), scale=_TIMER_SCALE)
@@ -54,6 +57,13 @@ class GameScreen:
         self._best_time_text = self._create_text(y=_BEST_TIME_Y, origin=(0.5, 0), scale=_BEST_TIME_SCALE)
         self._is_new_best = False
 
+        self._create_buttons([
+            ("Space",       "Scramble", on_scramble),
+            ("Backspace",   "Reset",    on_reset),
+            ("Ctrl Z",      "Undo",     on_undo),
+            ("Ctrl Y",      "Redo",     on_redo),
+        ])
+
     def _create_text(self, **options):
         """Create a text that has no words yet. They are filled in later.
 
@@ -63,6 +73,16 @@ class GameScreen:
             (0.5, 0)     The text ends there
         """
         return Text(text="", parent=self._root, **options)
+
+    def _create_buttons(self, descriptions):
+        """Create a row of buttons in the middle of the window, from a list of (key, label, action)."""
+        buttons = [KeyButton(self._root, key, label, action) for key, label, action in descriptions]
+        row_width = sum(button.get_width() for button in buttons) + _BUTTON_GAP * (len(buttons) - 1)
+
+        left_edge = -row_width / 2
+        for button in buttons:
+            button.set_position(left_edge + button.get_width() / 2, _BUTTONS_Y)
+            left_edge += button.get_width() + _BUTTON_GAP
 
     def show_best_time(self, best_times, is_new_best=False):
         """Show the fastest time in the corner. A new best also changes the message after the solve."""

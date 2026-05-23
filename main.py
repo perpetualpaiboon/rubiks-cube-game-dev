@@ -83,7 +83,13 @@ def main():
 
     session = GameSession(on_turn, on_solved, arguments.scramble)
     cube_view = CubeView(session.get_state(), on_cube_rotated)
-    game_screen = GameScreen(session)
+    game_screen = GameScreen(
+        session,
+        on_scramble=    session.request_scramble,
+        on_reset=       request_reset,
+        on_undo=        session.undo,
+        on_redo=        session.redo,
+    )
     game_screen.show_best_time(best_times_store.load())
     Controls(
         cube_view,
