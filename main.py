@@ -3,7 +3,7 @@
 import argparse
 
 from panda3d.core import AntialiasAttrib, loadPrcFileData
-from ursina import Ursina, camera, window
+from ursina import Ursina, application, camera, window
 
 import best_times_store
 import cube
@@ -12,6 +12,7 @@ from controls import Controls
 from cube_view import CubeView
 from game_screen import GameScreen
 from game_session import GameSession
+from menu import Menu
 
 _WINDOW_SIZE =      (1280, 720)
 _FIELD_OF_VIEW =    23  # in degrees. A smaller angle zooms in, a larger one zooms out.
@@ -81,14 +82,25 @@ def main():
         if session.get_unconfirmed_request() is None:
             cube_view.show_state(session.get_state())  # there's no turn to animate, so show it right away
 
+    def toggle_menu():
+        """Open the menu, or close it if it's open. The timer keeps running."""
+        if menu.is_open():
+            menu.hide()
+        else:
+            menu.show(best_times_store.load())
+        cube_view.set_visible(not menu.is_open())
+
     session = GameSession(on_turn, on_solved, arguments.scramble)
     cube_view = CubeView(session.get_state(), on_cube_rotated)
+    menu = Menu(on_back=toggle_menu, on_quit=application.quit)
     game_screen = GameScreen(
         session,
+        is_covered=     menu.is_open,
         on_scramble=    session.request_scramble,
         on_reset=       request_reset,
         on_undo=        session.undo,
         on_redo=        session.redo,
+        on_menu=        toggle_menu,
     )
     game_screen.show_best_time(best_times_store.load())
     Controls(
@@ -98,6 +110,8 @@ def main():
         on_redo=        session.redo,
         on_scramble=    session.request_scramble,
         on_reset=       request_reset,
+        on_menu=        toggle_menu,
+        is_covered=     menu.is_open,
     )
 
     app.run()

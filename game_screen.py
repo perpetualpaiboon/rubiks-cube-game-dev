@@ -43,9 +43,13 @@ def format_move_count(count):
 class GameScreen:
     """The text and buttons around the cube. It asks the game session what to show."""
 
-    def __init__(self, session, on_scramble, on_reset, on_undo, on_redo):
-        """Create the texts and buttons. Ursina then calls _update() to keep the texts up to date."""
+    def __init__(self, session, is_covered, on_scramble, on_reset, on_undo, on_redo, on_menu):
+        """Create the texts and buttons. Ursina then calls _update() to keep them up to date.
+
+        is_covered returns True while the menu is in front of the cube.
+        """
         self._session = session
+        self._is_covered = is_covered
         self._root = Entity(parent=camera.ui, update=self._update)
         self._timer_text = self._create_text(y=_TIMER_Y, origin=(-0.5, 0), scale=_TIMER_SCALE)
         self._decimals_text = self._create_text(y=_DECIMALS_Y, origin=(-0.5, 0), scale=_DECIMALS_SCALE)
@@ -57,11 +61,13 @@ class GameScreen:
         self._best_time_text = self._create_text(y=_BEST_TIME_Y, origin=(0.5, 0), scale=_BEST_TIME_SCALE)
         self._is_new_best = False
 
+        self._button_row = Entity(parent=self._root)
         self._create_buttons([
             ("Space",       "Scramble", on_scramble),
             ("Backspace",   "Reset",    on_reset),
             ("Ctrl Z",      "Undo",     on_undo),
             ("Ctrl Y",      "Redo",     on_redo),
+            ("Esc",         "Menu",     on_menu),
         ])
 
     def _create_text(self, **options):
@@ -76,7 +82,7 @@ class GameScreen:
 
     def _create_buttons(self, descriptions):
         """Create a row of buttons in the middle of the window, from a list of (key, label, action)."""
-        buttons = [KeyButton(self._root, key, label, action) for key, label, action in descriptions]
+        buttons = [KeyButton(self._button_row, key, label, action) for key, label, action in descriptions]
         row_width = sum(button.get_width() for button in buttons) + _BUTTON_GAP * (len(buttons) - 1)
 
         left_edge = -row_width / 2
@@ -101,6 +107,8 @@ class GameScreen:
         self._show_time(format_time(self._session.get_elapsed_seconds(), decimals))
         self._color_time(status)
         self._set_text(self._status_text, self._get_status_line(status))
+
+        self._button_row.enabled = not self._is_covered()
 
         # The player can resize the window, so keep following its right edge
         self._best_label.x = window.right.x - _EDGE_MARGIN

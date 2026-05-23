@@ -106,6 +106,10 @@ class CubeView:
         self._put_layer_back()
         self._color_stickers(state)
 
+    def set_visible(self, visible):
+        """Show or hide the cube. Its animations wait while it's hidden."""
+        self._root.enabled = visible
+
     def animate_move(self, move, new_state):
         """Add a turn to the waiting line. _update() plays the turns one at a time."""
         axis, positions, degrees = cube.get_turn(move)

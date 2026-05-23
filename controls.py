@@ -48,21 +48,31 @@ def _get_mouse_position():
 class Controls:
     """Listens to the keyboard and mouse, and passes on what the player wants to do."""
 
-    def __init__(self, cube_view, on_move, on_undo, on_redo, on_scramble, on_reset):
-        """Start listening for input, and remember the function to call for each action."""
+    def __init__(self, cube_view, on_move, on_undo, on_redo, on_scramble, on_reset, on_menu, is_covered):
+        """Start listening for input, and remember the function to call for each action.
+
+        is_covered returns True while the menu is in front of the cube.
+        """
         self._cube_view = cube_view
         self._on_move = on_move
         self._on_undo = on_undo
         self._on_redo = on_redo
         self._on_scramble = on_scramble
         self._on_reset = on_reset
+        self._on_menu = on_menu
+        self._is_covered = is_covered
         self._held_button = None    # the mouse button being held to look around
         self._last_position = None  # where the mouse was the last time the cube was tilted
         self._entity = Entity(input=self._handle_input, update=self._update)
 
     def _handle_input(self, key):
         """Called by Ursina every time a key or mouse button is pressed or let go."""
-        if key in ("left mouse down", "right mouse down"):
+        if key == "escape":
+            self._stop_looking()
+            self._on_menu()
+        elif self._is_covered():
+            return  # the player can't see the cube, so the other keys do nothing
+        elif key in ("left mouse down", "right mouse down"):
             self._start_looking(key.replace(" down", ""))
         elif self._held_button is not None and key == self._held_button + " up":
             self._stop_looking()
@@ -110,7 +120,9 @@ class Controls:
 
     def _update(self):
         """Called by Ursina each time it draws the screen. Keeps the cube in step with the mouse."""
-        if self._held_button is not None:
+        if self._is_covered():
+            self._stop_looking()  # the player can click the Menu button while looking around
+        elif self._held_button is not None:
             self._look_to_mouse()
 
     def _look_to_mouse(self):
