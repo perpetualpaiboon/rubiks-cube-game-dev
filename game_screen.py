@@ -98,6 +98,12 @@ class GameScreen:
             self._best_time_text.text = format_time(best_times[0]["seconds"])
         self._is_new_best = is_new_best
 
+    def get_running_time(self):
+        """Return the time as text while the player is solving, for example "0:12.3". Otherwise return ""."""
+        if self._session.get_status() != game_session.SOLVING:
+            return ""
+        return format_time(self._session.get_elapsed_seconds(), decimals=1)
+
     def _update(self):
         """Called by Ursina each time it draws the screen. Shows the current time and status."""
         status = self._session.get_status()

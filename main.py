@@ -108,7 +108,6 @@ def main():
     session = GameSession(on_turn, on_solved, arguments.scramble)
     cube_view = CubeView(session.get_state(), on_cube_rotated)
     menu = Menu(on_back=toggle_menu, on_quit=application.quit)
-    notation_chart = NotationChart(on_close=toggle_notation)
     game_screen = GameScreen(
         session,
         is_covered=     is_covered,
@@ -120,6 +119,7 @@ def main():
         on_menu=        toggle_menu,
     )
     game_screen.show_best_time(best_times_store.load())
+    notation_chart = NotationChart(on_close=toggle_notation, get_running_time=game_screen.get_running_time)
     Controls(
         cube_view,
         on_move=        session.make_move,
