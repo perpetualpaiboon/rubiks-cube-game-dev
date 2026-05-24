@@ -13,6 +13,7 @@ from cube_view import CubeView
 from game_screen import GameScreen
 from game_session import GameSession
 from menu import Menu
+from notation_chart import NotationChart
 
 _WINDOW_SIZE =      (1280, 720)
 _FIELD_OF_VIEW =    23  # in degrees. A smaller angle zooms in, a larger one zooms out.
@@ -82,24 +83,40 @@ def main():
         if session.get_unconfirmed_request() is None:
             cube_view.show_state(session.get_state())  # there's no turn to animate, so show it right away
 
+    def is_covered():
+        """Return True while the menu or the notation chart is open."""
+        return menu.is_open() or notation_chart.is_open()
+
     def toggle_menu():
-        """Open the menu, or close it if it's open. The timer keeps running."""
-        if menu.is_open():
+        """Open the menu, or close whatever is open now."""
+        if notation_chart.is_open():
+            notation_chart.hide()  
+        elif menu.is_open():
             menu.hide()
         else:
             menu.show(best_times_store.load())
-        cube_view.set_visible(not menu.is_open())
+        cube_view.set_visible(not is_covered())
+
+    def toggle_notation():
+        """Open the notation chart, or close it if it's open. It doesn't open on top of the menu."""
+        if notation_chart.is_open():
+            notation_chart.hide()
+        elif not menu.is_open():
+            notation_chart.show()
+        cube_view.set_visible(not is_covered())
 
     session = GameSession(on_turn, on_solved, arguments.scramble)
     cube_view = CubeView(session.get_state(), on_cube_rotated)
     menu = Menu(on_back=toggle_menu, on_quit=application.quit)
+    notation_chart = NotationChart(on_close=toggle_notation)
     game_screen = GameScreen(
         session,
-        is_covered=     menu.is_open,
+        is_covered=     is_covered,
         on_scramble=    session.request_scramble,
         on_reset=       request_reset,
         on_undo=        session.undo,
         on_redo=        session.redo,
+        on_notation=    toggle_notation,
         on_menu=        toggle_menu,
     )
     game_screen.show_best_time(best_times_store.load())
@@ -110,8 +127,9 @@ def main():
         on_redo=        session.redo,
         on_scramble=    session.request_scramble,
         on_reset=       request_reset,
+        on_notation=    toggle_notation,
         on_menu=        toggle_menu,
-        is_covered=     menu.is_open,
+        is_covered=     is_covered,
     )
 
     app.run()

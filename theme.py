@@ -2,7 +2,7 @@
 
 from ursina import color
 
-BACKGROUND_COLOR =  color.hex("#171a21")
+BACKGROUND_COLOR =  color.hex("#171a21")  # the notation chart picture uses this color too
 PANEL_COLOR =       color.hex("#20242d")  # behind a button when the mouse is over it
 KEY_COLOR =         color.hex("#2b313d")
 KEY_EDGE_COLOR =    color.hex("#0f1116")

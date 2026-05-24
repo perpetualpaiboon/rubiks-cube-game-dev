@@ -48,10 +48,11 @@ def _get_mouse_position():
 class Controls:
     """Listens to the keyboard and mouse, and passes on what the player wants to do."""
 
-    def __init__(self, cube_view, on_move, on_undo, on_redo, on_scramble, on_reset, on_menu, is_covered):
+    def __init__(self, cube_view, on_move, on_undo, on_redo, on_scramble, on_reset, on_notation, on_menu,
+                 is_covered):
         """Start listening for input, and remember the function to call for each action.
 
-        is_covered returns True while the menu is in front of the cube.
+        is_covered returns True while the menu or the notation chart is in front of the cube.
         """
         self._cube_view = cube_view
         self._on_move = on_move
@@ -59,6 +60,7 @@ class Controls:
         self._on_redo = on_redo
         self._on_scramble = on_scramble
         self._on_reset = on_reset
+        self._on_notation = on_notation
         self._on_menu = on_menu
         self._is_covered = is_covered
         self._held_button = None    # the mouse button being held to look around
@@ -68,8 +70,9 @@ class Controls:
     def _handle_input(self, key):
         """Called by Ursina every time a key or mouse button is pressed or let go."""
         if key == "escape":
-            self._stop_looking()
             self._on_menu()
+        elif key == "n":
+            self._on_notation()
         elif self._is_covered():
             return  # the player can't see the cube, so the other keys do nothing
         elif key in ("left mouse down", "right mouse down"):
@@ -121,7 +124,7 @@ class Controls:
     def _update(self):
         """Called by Ursina each time it draws the screen. Keeps the cube in step with the mouse."""
         if self._is_covered():
-            self._stop_looking()  # the player can click the Menu button while looking around
+            self._stop_looking()  # the menu or the chart was opened while looking around
         elif self._held_button is not None:
             self._look_to_mouse()
 
