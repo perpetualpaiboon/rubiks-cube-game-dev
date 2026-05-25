@@ -13,11 +13,12 @@ from cube_view import CubeView
 from game_screen import GameScreen
 from game_session import GameSession
 from menu import Menu
+from move_keys import MoveKeys
 from notation_chart import NotationChart
 
 _WINDOW_SIZE =      (1280, 720)
 _FIELD_OF_VIEW =    23  # in degrees. A smaller angle zooms in, a larger one zooms out.
-_CAMERA_POSITION =  (0, 0, -21.5)
+_CAMERA_POSITION =  (0, -0.35, -21.5)  
 
 
 def _parse_arguments():
@@ -120,7 +121,7 @@ def main():
     )
     game_screen.show_best_time(best_times_store.load())
     notation_chart = NotationChart(on_close=toggle_notation, get_running_time=game_screen.get_running_time)
-    Controls(
+    controls = Controls(
         cube_view,
         on_move=        session.make_move,
         on_undo=        session.undo,
@@ -131,6 +132,7 @@ def main():
         on_menu=        toggle_menu,
         is_covered=     is_covered,
     )
+    MoveKeys(on_move=controls.make_move, is_covered=is_covered)
 
     app.run()
 

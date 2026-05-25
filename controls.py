@@ -90,8 +90,12 @@ class Controls:
         else:
             move = get_move(key, held_keys["shift"], held_keys["w"])
             if move is not None:
-                self._stop_looking()  # so R means the face the player now sees on the right
-                self._on_move(move)
+                self.make_move(move)
+
+    def make_move(self, move):
+        """Make a move from the keyboard or from a key that was clicked on screen."""
+        self._stop_looking()  # so R means the face the player now sees on the right
+        self._on_move(move)
 
     def _handle_control_key(self, key):
         """Handle a key that is pressed while Ctrl is held."""
