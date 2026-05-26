@@ -136,6 +136,7 @@ def main():
         on_move=        controls.make_move,
         on_modifier=    controls.click_modifier,
         is_modifier_on= controls.is_modifier_on,
+        is_looking=     cube_view.is_looking,
         is_covered=     is_covered,
     )
 

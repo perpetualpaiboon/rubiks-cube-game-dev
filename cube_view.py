@@ -119,6 +119,10 @@ class CubeView:
         """Let the player tilt the cube freely until stop_looking() is called."""
         self._looking = True
 
+    def is_looking(self):
+        """Return True while the player is looking around."""
+        return self._looking
+
     def look(self, degrees_right, degrees_up):
         """Tilt the cube, so the player can see its other sides."""
         self._orientation = orientation.tilt(self._orientation, degrees_right, degrees_up)
