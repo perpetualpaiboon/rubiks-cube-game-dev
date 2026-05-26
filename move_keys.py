@@ -1,6 +1,6 @@
 """The row of clickable move keys under the cube. It helps new players learn the notation.
 
-Each key shows the move it makes right now, so R changes to R' while Shift is held.
+Each key shows the move it makes right now, so R changes to R' while Shift is on.
 """
 
 from functools import partial
@@ -12,16 +12,20 @@ from controls import get_move
 
 # The row, as (label, keys):
 #
-#     [R] [L] [U] [D] [F] [B]    [M] [E] [S]    [x] [y] [z]
-#          Turn a face          Middle layer  Rotate the cube
+#     [R] [L] [U] [D] [F] [B]    [M] [E] [S]    [x] [y] [z]      [Shift]      [W]
+#          Turn a face          Middle layer  Rotate the cube   Other way  Two layers
 _GROUPS = [
-    ("Turn a face",         "rludfb"),
-    ("Middle layer",        "mes"),
-    ("Rotate the cube",     "xyz"),
+    ("Turn a face",         ["r", "l", "u", "d", "f", "b"]),
+    ("Middle layer",        ["m", "e", "s"]),
+    ("Rotate the cube",     ["x", "y", "z"]),
+    ("Other way",           ["shift"]),
+    ("Two layers",          ["w"]),
 ]
+_MODIFIERS = ["shift", "w"]  # these don't make a move, they change what the other keys do
 
 # Sizes, where 1 is the height of the window
 _KEY_SIZE =     0.058
+_SHIFT_WIDTH =  0.1     # wider than the other keys, like on a real keyboard
 _KEY_GAP =      0.008   # between two keys in the same group
 _GROUP_GAP =    0.035   # between two groups
 
@@ -30,20 +34,32 @@ _LABELS_Y =     -0.384
 _LABEL_SCALE =  0.7     # 1 is normal text
 
 
+def _get_key_width(key):
+    """Return how wide a key is."""
+    if key == "shift":
+        return _SHIFT_WIDTH
+    return _KEY_SIZE
+
+
 def _get_group_width(keys):
     """Return how wide a group is: all its keys, and the gaps between them."""
-    return len(keys) * _KEY_SIZE + (len(keys) - 1) * _KEY_GAP
+    return sum(_get_key_width(key) for key in keys) + _KEY_GAP * (len(keys) - 1)
 
 
 class MoveKeys:
     """The row of keys. Clicking a key does the same as pressing it on the keyboard."""
 
-    def __init__(self, on_move, is_covered):
-        """Create the keys. on_move is called with the move when the player clicks a key.
+    def __init__(self, on_move, on_modifier, is_modifier_on, is_covered):
+        """Create the keys.
 
+        on_move is called with the move when the player clicks a key like R.
+        on_modifier is called with "shift" or "w" when the player clicks one of those.
+        is_modifier_on returns True if "shift" or "w" is on, held or clicked.
         is_covered returns True while the menu or the notation chart is in front of the cube.
         """
         self._on_move = on_move
+        self._on_modifier = on_modifier
+        self._is_modifier_on = is_modifier_on
         self._is_covered = is_covered
         self._buttons = {}  # the button of each key, for example self._buttons["r"]
         self._root = Entity(parent=camera.ui, update=self._update)
@@ -57,9 +73,10 @@ class MoveKeys:
         left_edge = -row_width / 2
         for label, keys in _GROUPS:
             group_width = _get_group_width(keys)
-            for index, key in enumerate(keys):
-                x = left_edge + _KEY_SIZE / 2 + index * (_KEY_SIZE + _KEY_GAP)
-                self._buttons[key] = self._create_button(key, x)
+            key_left_edge = left_edge
+            for key in keys:
+                self._buttons[key] = self._create_button(key, key_left_edge + _get_key_width(key) / 2)
+                key_left_edge += _get_key_width(key) + _KEY_GAP
             Text(
                 text=       label,
                 parent=     self._row,
@@ -74,9 +91,9 @@ class MoveKeys:
         """Create the button for one key."""
         return Button(
             parent=         self._row,
-            text=           get_move(key, shift_held=False, w_held=False),
+            text=           key.capitalize(),  # _update() changes it to the move
             position=       (x, _KEYS_Y),
-            scale=          _KEY_SIZE,
+            scale=          (_get_key_width(key), _KEY_SIZE),
             radius=         0.2,
             color=          theme.KEY_COLOR,
             text_color=     theme.TEXT_COLOR,
@@ -85,20 +102,30 @@ class MoveKeys:
         )
 
     def _click(self, key):
-        """Make the move that the key shows."""
-        self._on_move(get_move(key, held_keys["shift"], held_keys["w"]))
+        """Make the move that the key shows, or turn Shift or W on or off."""
+        if key in _MODIFIERS:
+            self._on_modifier(key)
+        else:
+            self._on_move(self._get_move(key))
+
+    def _get_move(self, key):
+        """Return the move that a key makes right now."""
+        return get_move(key, self._is_modifier_on("shift"), self._is_modifier_on("w"))
 
     def _update(self):
         """Called by Ursina each time it draws the screen. Keeps the text and color of every key up to date."""
         self._row.enabled = not self._is_covered()
 
         for key, button in self._buttons.items():
-            move = get_move(key, held_keys["shift"], held_keys["w"])
-            if button.text != move:
-                button.text = move
+            if key in _MODIFIERS:
+                is_lit = self._is_modifier_on(key)
+            else:
+                is_lit = held_keys[key] and not held_keys["control"]  # Ctrl Z and Ctrl Y don't make a move
+                move = self._get_move(key)
+                if button.text != move:
+                    button.text = move
 
-            # Light up the key while it's pressed on the keyboard. Ctrl Z and Ctrl Y don't make a move.
-            if held_keys[key] and not held_keys["control"]:
+            if is_lit:
                 self._set_color(button, theme.ACCENT_COLOR)
             else:
                 self._set_color(button, theme.KEY_COLOR)

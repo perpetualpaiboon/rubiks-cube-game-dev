@@ -132,7 +132,12 @@ def main():
         on_menu=        toggle_menu,
         is_covered=     is_covered,
     )
-    MoveKeys(on_move=controls.make_move, is_covered=is_covered)
+    MoveKeys(
+        on_move=        controls.make_move,
+        on_modifier=    controls.click_modifier,
+        is_modifier_on= controls.is_modifier_on,
+        is_covered=     is_covered,
+    )
 
     app.run()
 

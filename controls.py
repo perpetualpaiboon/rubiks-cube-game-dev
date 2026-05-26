@@ -63,6 +63,7 @@ class Controls:
         self._on_notation = on_notation
         self._on_menu = on_menu
         self._is_covered = is_covered
+        self._clicked_modifiers = set()  # "shift" and "w", while they're on because the player clicked them
         self._held_button = None    # the mouse button being held to look around
         self._last_position = None  # where the mouse was the last time the cube was tilted
         self._entity = Entity(input=self._handle_input, update=self._update)
@@ -88,14 +89,26 @@ class Controls:
             self._stop_looking()
             self._on_reset()
         else:
-            move = get_move(key, held_keys["shift"], held_keys["w"])
+            move = get_move(key, self.is_modifier_on("shift"), self.is_modifier_on("w"))
             if move is not None:
                 self.make_move(move)
 
     def make_move(self, move):
         """Make a move from the keyboard or from a key that was clicked on screen."""
+        self._clicked_modifiers.clear()  # a clicked Shift or W is only for one move
         self._stop_looking()  # so R means the face the player now sees on the right
         self._on_move(move)
+
+    def click_modifier(self, key):
+        """Turn Shift or W on for the next move, or off again if it was already clicked."""
+        if key in self._clicked_modifiers:
+            self._clicked_modifiers.remove(key)
+        else:
+            self._clicked_modifiers.add(key)
+
+    def is_modifier_on(self, key):
+        """Return True if Shift or W is held on the keyboard, or was clicked on screen."""
+        return bool(held_keys[key]) or key in self._clicked_modifiers
 
     def _handle_control_key(self, key):
         """Handle a key that is pressed while Ctrl is held."""
