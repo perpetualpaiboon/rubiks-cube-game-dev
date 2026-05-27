@@ -7,6 +7,7 @@ from ursina import Ursina, application, camera, window
 
 import best_times_store
 import cube
+import settings_store
 import theme
 from controls import Controls
 from cube_view import CubeView
@@ -109,15 +110,22 @@ def main():
             notation_chart.show()
         cube_view.set_visible(not is_covered())
 
-    def toggle_move_keys():
-        """Hide the move keys, or show them if they're hidden. Move the camera to fit."""
-        controls.clear_modifiers()  # so a clicked Shift doesn't stay on where the player can't see it
-        if move_keys.is_visible():
-            move_keys.set_visible(False)
-            camera.position = _CAMERA_POSITION_WITHOUT_KEYS
-        else:
-            move_keys.set_visible(True)
+    def show_move_keys(is_visible):
+        """Show or hide the move keys, and move the camera to fit."""
+        move_keys.set_visible(is_visible)
+        if is_visible:
             camera.position = _CAMERA_POSITION
+        else:
+            camera.position = _CAMERA_POSITION_WITHOUT_KEYS
+
+    def toggle_move_keys():
+        """Hide the move keys, or show them if they're hidden. Save the choice for next time."""
+        controls.clear_modifiers()  # so a clicked Shift doesn't stay on where the player can't see it
+        show_move_keys(not move_keys.is_visible())
+        try:
+            settings_store.save({"show_move_keys": move_keys.is_visible()})
+        except OSError as error:  # for example, the disk is full
+            print(f"Could not save the settings: {error}")
 
     session = GameSession(on_turn, on_solved, arguments.scramble)
     cube_view = CubeView(session.get_state(), on_cube_rotated)
@@ -154,6 +162,7 @@ def main():
         is_looking=     cube_view.is_looking,
         is_covered=     is_covered,
     )
+    show_move_keys(settings_store.load()["show_move_keys"])
 
     app.run()
 
