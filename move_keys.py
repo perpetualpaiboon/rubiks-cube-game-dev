@@ -68,6 +68,7 @@ class MoveKeys:
         self._is_modifier_on = is_modifier_on
         self._is_looking = is_looking
         self._is_covered = is_covered
+        self._is_visible = True
         self._buttons = {}  # the button of each key, for example self._buttons["r"]
         self._root = Entity(parent=camera.ui, update=self._update)
         self._row = Entity(parent=self._root)  # everything you can see, so it can be hidden together
@@ -139,6 +140,14 @@ class MoveKeys:
             )
         return body
 
+    def is_visible(self):
+        """Return True if the player wants to see the keys, even while the menu or the chart hides them."""
+        return self._is_visible
+
+    def set_visible(self, is_visible):
+        """Show or hide the keys."""
+        self._is_visible = is_visible
+
     def _click(self, key):
         """Make the move that the key shows, or turn Shift or W on or off."""
         if key in _MODIFIERS:
@@ -152,7 +161,7 @@ class MoveKeys:
 
     def _update(self):
         """Called by Ursina each time it draws the screen. Keeps the text and color of every key up to date."""
-        self._row.enabled = not self._is_covered()
+        self._row.enabled = self._is_visible and not self._is_covered()
 
         if self._is_looking():
             self._mouse_body.color = theme.ACCENT_COLOR

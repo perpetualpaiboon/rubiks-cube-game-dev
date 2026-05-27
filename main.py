@@ -18,7 +18,10 @@ from notation_chart import NotationChart
 
 _WINDOW_SIZE =      (1280, 720)
 _FIELD_OF_VIEW =    23  # in degrees. A smaller angle zooms in, a larger one zooms out.
-_CAMERA_POSITION =  (0, -0.35, -21.5)  
+
+# The camera is lower while the move keys are on screen, so the cube is higher and not too close to them
+_CAMERA_POSITION =              (0, -0.35, -21.5)
+_CAMERA_POSITION_WITHOUT_KEYS = (0, 0.25, -21.5)
 
 
 def _parse_arguments():
@@ -106,6 +109,16 @@ def main():
             notation_chart.show()
         cube_view.set_visible(not is_covered())
 
+    def toggle_move_keys():
+        """Hide the move keys, or show them if they're hidden. Move the camera to fit."""
+        controls.clear_modifiers()  # so a clicked Shift doesn't stay on where the player can't see it
+        if move_keys.is_visible():
+            move_keys.set_visible(False)
+            camera.position = _CAMERA_POSITION_WITHOUT_KEYS
+        else:
+            move_keys.set_visible(True)
+            camera.position = _CAMERA_POSITION
+
     session = GameSession(on_turn, on_solved, arguments.scramble)
     cube_view = CubeView(session.get_state(), on_cube_rotated)
     menu = Menu(on_back=toggle_menu, on_quit=application.quit)
@@ -117,6 +130,7 @@ def main():
         on_undo=        session.undo,
         on_redo=        session.redo,
         on_notation=    toggle_notation,
+        on_move_keys=   toggle_move_keys,
         on_menu=        toggle_menu,
     )
     game_screen.show_best_time(best_times_store.load())
@@ -129,10 +143,11 @@ def main():
         on_scramble=    session.request_scramble,
         on_reset=       request_reset,
         on_notation=    toggle_notation,
+        on_move_keys=   toggle_move_keys,
         on_menu=        toggle_menu,
         is_covered=     is_covered,
     )
-    MoveKeys(
+    move_keys = MoveKeys(
         on_move=        controls.make_move,
         on_modifier=    controls.click_modifier,
         is_modifier_on= controls.is_modifier_on,

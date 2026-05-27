@@ -48,8 +48,8 @@ def _get_mouse_position():
 class Controls:
     """Listens to the keyboard and mouse, and passes on what the player wants to do."""
 
-    def __init__(self, cube_view, on_move, on_undo, on_redo, on_scramble, on_reset, on_notation, on_menu,
-                 is_covered):
+    def __init__(self, cube_view, on_move, on_undo, on_redo, on_scramble, on_reset, on_move_keys, on_notation,
+                 on_menu, is_covered):
         """Start listening for input, and remember the function to call for each action.
 
         is_covered returns True while the menu or the notation chart is in front of the cube.
@@ -60,6 +60,7 @@ class Controls:
         self._on_redo = on_redo
         self._on_scramble = on_scramble
         self._on_reset = on_reset
+        self._on_move_keys = on_move_keys
         self._on_notation = on_notation
         self._on_menu = on_menu
         self._is_covered = is_covered
@@ -88,6 +89,8 @@ class Controls:
         elif key == "backspace":
             self._stop_looking()
             self._on_reset()
+        elif key == "h":
+            self._on_move_keys()
         else:
             move = get_move(key, self.is_modifier_on("shift"), self.is_modifier_on("w"))
             if move is not None:
@@ -95,7 +98,7 @@ class Controls:
 
     def make_move(self, move):
         """Make a move from the keyboard or from a key that was clicked on screen."""
-        self._clicked_modifiers.clear()  # a clicked Shift or W is only for one move
+        self.clear_modifiers()  # a clicked Shift or W is only for one move
         self._stop_looking()  # so R means the face the player now sees on the right
         self._on_move(move)
 
@@ -105,6 +108,10 @@ class Controls:
             self._clicked_modifiers.remove(key)
         else:
             self._clicked_modifiers.add(key)
+
+    def clear_modifiers(self):
+        """Turn off Shift and W if they were clicked."""
+        self._clicked_modifiers.clear()
 
     def is_modifier_on(self, key):
         """Return True if Shift or W is held on the keyboard, or was clicked on screen."""

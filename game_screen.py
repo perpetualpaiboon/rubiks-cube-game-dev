@@ -43,7 +43,8 @@ def format_move_count(count):
 class GameScreen:
     """The text and buttons around the cube. It asks the game session what to show."""
 
-    def __init__(self, session, is_covered, on_scramble, on_reset, on_undo, on_redo, on_notation, on_menu):
+    def __init__(self, session, is_covered, on_scramble, on_reset, on_undo, on_redo, on_notation, on_move_keys,
+                 on_menu):
         """Create the texts and buttons. Ursina then calls _update() to keep them up to date.
 
         is_covered returns True while the menu or the notation chart is in front of the cube.
@@ -68,6 +69,7 @@ class GameScreen:
             ("Ctrl Z",      "Undo",     on_undo),
             ("Ctrl Y",      "Redo",     on_redo),
             ("N",           "Moves",    on_notation),
+            ("H",           "Keys",     on_move_keys),
             ("Esc",         "Menu",     on_menu),
         ])
 
